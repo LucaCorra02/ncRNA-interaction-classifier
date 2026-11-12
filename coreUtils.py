@@ -3,7 +3,7 @@ import sys
 import zipfile
 import importlib
 
-GROUP_TYPE = "snoRNA-snoRNA"   # Imposta il tuo gruppo
+GROUP_TYPE = "lncRNA-snoRNA"   # Imposta il tuo gruppo
 DATA_ROOT = "/content/drive/MyDrive/bioinf2026_project/data"    # Punta a Drive
 WORK_DIR = "/content/drive/MyDrive/bioinf2026_project/work"     # Punta a Drive
 NEG_RATIO = 1                 # 1, or 10 for the optional point (pairs_1to10.csv)
@@ -15,7 +15,7 @@ def get_data_from_drive():
     # every notebook runs on its own Colab machine: to keep files between notebooks use Drive
     if IN_COLAB and (WORK_DIR.startswith("/content/drive") or DATA_ROOT.startswith("/content/drive")):
         drive = importlib.import_module("google.colab.drive")
-        drive.mount("/content/drive")
+        drive.mount("/content/drive", force_remount=True)
 
     # zip_path = os.path.join("/content", GROUP_TYPE + ".zip")
     zip_path = os.path.join("/content/drive/MyDrive/bioinf2026_project", GROUP_TYPE + ".zip")  # or drop the zip in the Files panel
