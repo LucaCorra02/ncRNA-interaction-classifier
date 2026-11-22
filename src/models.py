@@ -3,6 +3,10 @@ import torch.nn as nn
 
 # Every model: input (batch, input_dim) float32 -> output (batch,) logits.
 
+def get_model_info(model):
+    print(model)
+    print("\n Parameters:", sum(p.numel() for p in model.parameters()))
+
 class MLPBase(nn.Module):
     def __init__(self, input_dim, hidden_dim=1024, num_layers=4, dropout=0.2):
         super().__init__()
