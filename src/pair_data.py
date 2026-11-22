@@ -158,3 +158,27 @@ class PairData:
 
 
 # TODO: Add kmer baseline
+KMER_INDEX = {k: {"".join(p): i for i, p in enumerate(product("ACGU", repeat=k))} for k in (3, 4)}
+
+"""
+    Frequencies of the 3-mers and 4-mers of a sequence (64 + 256 = 320 numbers)
+"""
+def kmer_vector(seq):
+    parts = []
+    for k, idx in KMER_INDEX.items():
+        v = np.zeros(len(idx), dtype=np.float32)
+        for i in range(len(seq) - k + 1):
+            j = idx.get(seq[i:i + k])
+            if j is not None:
+                v[j] += 1
+        parts.append(v / max(v.sum(), 1))
+    return np.concatenate(parts)
+
+"""
+    {sequence: k-mer vector} for every sequence of the pairs and its reversed copy:
+    the same format as the embedding pickles, so PairData can use it as a backbone
+"""
+def kmer_table(pairs_path):
+    df = pd.read_csv(pairs_path)
+    seqs = pd.unique(pd.concat([df["RNA_sequence_x"], df["RNA_sequence_y"]]))
+    return {s: kmer_vector(s) for seq in seqs for s in (seq, seq[::-1])}
