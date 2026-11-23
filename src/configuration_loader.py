@@ -109,5 +109,12 @@ def run_config(log, experiment, config, model_cls, model_kwargs, pdata, cfg, see
             "test_mcc": m_test["mcc"],
             "test_auroc_4views": m_test_mean["auroc"],
         }
+        # add a column for each model parameter and training configuration parameter to the row dictionary
+        for name, value in model_kwargs.items():
+            row["m_" + name] = value
+
+        for name, value in asdict(cfg).items():
+            row["t_" + name] = value
+
         log.add(row)
         print(f"[DONE] {config} | seed {seed} -> val_auroc: {row['val_auroc']:.4f} | test_auroc: {row['test_auroc']:.4f}")
