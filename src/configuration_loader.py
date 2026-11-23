@@ -46,7 +46,7 @@ class ModelLog:
     def summary(self, experiment=None):
         d = self.df if experiment is None else self.df[self.df["experiment"] == experiment]
         return (
-            d.groupby(["experiment", "config"])[["val_auroc", "test_auroc", "test_auroc_4views", "test_f1"]]
+            d.groupby(["experiment", "config"])[["val_auroc", "val_auprc", "test_auroc", "test_auprc", "test_auroc_4views", "test_auprc_4views", "test_f1"]]
              .agg(["mean", "std"])
              .sort_values(("val_auroc", "mean"), ascending=False)
              .round(4)
@@ -108,6 +108,7 @@ def run_config(log, experiment, config, model_cls, model_kwargs, pdata, cfg, see
             "test_f1": m_test["f1"],
             "test_mcc": m_test["mcc"],
             "test_auroc_4views": m_test_mean["auroc"],
+            "test_auprc_4views": m_test_mean["auprc"],
         }
         # add a column for each model parameter and training configuration parameter to the row dictionary
         for name, value in model_kwargs.items():
