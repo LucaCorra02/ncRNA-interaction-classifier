@@ -2,6 +2,7 @@ import os
 import pandas as pd
 from metrics import Metrics
 from trainer import Trainer, set_seed
+from dataclasses import asdict
 
 class ModelLog:
     """
@@ -50,3 +51,63 @@ class ModelLog:
              .sort_values(("val_auroc", "mean"), ascending=False)
              .round(4)
         )
+
+"""
+    Given:
+    - A logger object (ModelLog)
+    - An experiment name (str)
+    - A configuration of TrainConfig object
+    - A model class
+    - A dictionary of model parameters
+    - A data loader (PairData)
+    - A TrainConfig object
+    - A list of seeds (int)
+    It train the model and return a dictionary with the metrics of the model
+"""
+
+def run_config(log, experiment, config, model_cls, model_kwargs, pdata, cfg, seeds):
+    trainer = Trainer(cfg, verbose=False) # create a trainer object with the given configuration
+    y_val = pdata.arrays("val")[1] # lable of validation set
+    y_test = pdata.arrays("test")[1]
+
+    for seed in seeds:
+        if log.is_done(experiment, config, seed): # skip if the model with cfg and seed has already been trained and logged
+            print(f"[SKIP] {config} | seed {seed}")
+            continue
+
+        # Train model
+        set_seed(seed)
+        model = model_cls(pdata.input_dim, **model_kwargs) # input dim and model parameters (from dict to 1D list)
+        history, best = trainer.fit(model, pdata, seed)
+
+        # Predict on validation and test sets with the best model
+        val_preds = trainer.predict_views(model, pdata, "val")
+        test_preds = trainer.predict_views(model, pdata, "test")
+
+        # Compute metrics on validation and test sets
+        thr = Metrics.youden_threshold(y_val, val_preds["original"]) # compute on validation set
+        m_val = Metrics(y_val, val_preds["original"]).ranking_no_thr()
+        m_test = Metrics(y_test, test_preds["original"]).all_metrics(thr)
+        m_test_mean = Metrics(y_test, test_preds["mean_4_views"]).ranking_no_thr()
+
+        # Save on log csv file
+        row = {
+            "experiment": experiment,
+            "config": config,
+            "seed": seed,
+            "model": model_cls.__name__,
+            "params": sum(p.numel() for p in model.parameters()),
+            "model_kwargs": str(model_kwargs), # dictionary of model parameters
+            "train_cfg": str(asdict(cfg)),     # all training configuration parameters
+            "train_views": len(pdata.train_views), # number of views used for data augmentation
+            "best_epoch": best["epoch"],
+            "val_auroc": m_val["auroc"],
+            "val_auprc": m_val["auprc"],
+            "test_auroc": m_test["auroc"],
+            "test_auprc": m_test["auprc"],
+            "test_f1": m_test["f1"],
+            "test_mcc": m_test["mcc"],
+            "test_auroc_4views": m_test_mean["auroc"],
+        }
+        log.add(row)
+        print(f"[DONE] {config} | seed {seed} -> val_auroc: {row['val_auroc']:.4f} | test_auroc: {row['test_auroc']:.4f}")
