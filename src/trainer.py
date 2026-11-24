@@ -30,6 +30,16 @@ class TrainConfig:
     def return_dict(self):
         return asdict(self)
 
+    """
+        return a TrainConfig object from a dictionary of values
+    """
+    @classmethod
+    def from_dict(cls, values):
+        cfg = cls()
+        for key, value in values.items():
+            setattr(cfg, key, value)
+        return cfg
+
 
 def lr_lambda_for(cfg):
     """Learning-rate multiplier per epoch: linear warmup, then cosine down to cfg.min_lr."""
