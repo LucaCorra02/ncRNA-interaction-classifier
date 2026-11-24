@@ -1,9 +1,10 @@
 import os
 import pandas as pd
 from metrics import Metrics
-from trainer import Trainer, set_seed
+from trainer import Trainer, set_seed, TrainConfig
 from dataclasses import asdict
 from IPython.display import display
+import ast
 
 class ModelLog:
     """
@@ -121,6 +122,9 @@ def run_config(log, experiment, config, model_cls, model_kwargs, pdata, cfg, see
         log.add(row)
         print(f"[DONE] {config} | seed {seed} -> val_auroc: {row['val_auroc']:.4f} | test_auroc: {row['test_auroc']:.4f}")
 
+"""
+    return the best configuration for a given experiment based on the highest mean validation AUROC
+"""
 def choose_best_config(log, experiment_name):
     d = log.df[log.df["experiment"] == experiment_name]
     table = d.groupby("config")[["val_auroc", "val_auprc", "test_auroc", "test_auprc"]].agg(["mean", "std"])
@@ -128,5 +132,19 @@ def choose_best_config(log, experiment_name):
     display(table.round(4))
 
     best = table.index[0]
-    print(f"Chosen (highest mean val AUROC): {best}")
+    print(f"chosen (highest mean val AUROC): {best}")
     return d[d["config"] == best].iloc[0]
+
+"""
+    givem model parameters and training configuration return a str of join dict
+"""
+def config_name(model_kwargs, cfg):
+    return str(model_kwargs) + str(cfg.return_dict())
+
+"""
+    rebuild model parameters and training configuration from a row of the log
+"""
+def config_from_row(row):
+    model_kwargs = ast.literal_eval(row["model_kwargs"])
+    cfg = TrainConfig.from_dict(ast.literal_eval(row["train_cfg"]))
+    return model_kwargs, cfg
