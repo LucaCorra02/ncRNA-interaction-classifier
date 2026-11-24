@@ -3,6 +3,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from metrics import Metrics
 from trainer import Trainer, TrainConfig, set_seed
+from configuration_loader import config_from_row
 
 METRICS = ["val_auroc", "val_auprc", "test_auroc", "test_auprc", "test_auroc_4views", "test_auprc_4views"]
 
@@ -82,3 +83,53 @@ class ModelAnalysis:
                 "val_test_corr": configs["val_auroc"].corr(configs["test_auroc"]),
             }
         return pd.DataFrame.from_dict(rows, orient="index")
+
+
+    """
+        retrain the run of one row of the log (same configuration, same seed)
+        and return its scores on a set of the data
+    """
+    def retrain_model(self, row, model_cls, pdata, split):
+        model_kwargs, cfg = config_from_row(row) # get the params of the model
+        seed = int(row["seed"])
+        set_seed(seed)
+        model = model_cls(pdata.input_dim, **model_kwargs)
+        trainer = Trainer(cfg, verbose=False)
+        trainer.fit(model, pdata, seed) # train the model
+        return trainer.predict_views(model, pdata, split) # get the scores
+
+    """
+        plot AUROC and AUPRC curves of the best configuration of each model
+    """
+    def plot_roc_pr(self, models, pdata, split="test", view="original", seed=None, save_path=None):
+        y = pdata.arrays(split)[1] # corresponding labels
+        fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+
+        for name, model_cls in models.items():
+            runs = self.chosen_runs(name)
+            row = runs.iloc[0] if seed is None else runs[runs["seed"] == seed].iloc[0] # get the best config
+            scores = self.retrain_model(row, model_cls, pdata, split)[view]
+
+            met = Metrics(y, scores)
+            areas = met.ranking_no_thr()
+            fpr, tpr = met.curves()["roc"]
+            rec, prec = met.curves()["pr"]
+            print(f"{name}: seed {row['seed']} | {split} AUROC {areas['auroc']:.4f} (in the log: {row[split + '_auroc']:.4f})")
+            axes[0].plot(fpr, tpr, lw=2, label=f"{name}  AUROC={areas['auroc']:.3f}")
+            axes[1].plot(rec, prec, lw=2, label=f"{name}  AUPRC={areas['auprc']:.3f}")
+
+        axes[0].plot([0, 1], [0, 1], ls="--", color="gray")
+        axes[1].axhline(y.mean(), ls="--", color="gray")
+        axes[0].set_xlabel("False Positive Rate", fontsize=13)
+        axes[0].set_ylabel("True Positive Rate", fontsize=13)
+        axes[1].set_xlabel("Recall", fontsize=13)
+        axes[1].set_ylabel("Precision", fontsize=13)
+        axes[0].legend(fontsize=11, loc="lower right")
+        axes[1].legend(fontsize=11, loc="lower left")
+        for ax in axes: ax.grid(True)
+        fig.suptitle(f"Chosen configuration of each model, {split} set ({view})")
+        plt.tight_layout()
+
+        if save_path is not None:
+            plt.savefig(save_path, dpi=150, bbox_inches="tight")
+        plt.show()
