@@ -3,6 +3,7 @@ import pandas as pd
 from metrics import Metrics
 from trainer import Trainer, set_seed
 from dataclasses import asdict
+from IPython.display import display
 
 class ModelLog:
     """
@@ -119,3 +120,13 @@ def run_config(log, experiment, config, model_cls, model_kwargs, pdata, cfg, see
 
         log.add(row)
         print(f"[DONE] {config} | seed {seed} -> val_auroc: {row['val_auroc']:.4f} | test_auroc: {row['test_auroc']:.4f}")
+
+def choose_best_config(log, experiment_name):
+    d = log.df[log.df["experiment"] == experiment_name]
+    table = d.groupby("config")[["val_auroc", "val_auprc", "test_auroc", "test_auprc"]].agg(["mean", "std"])
+    table = table.sort_values(("val_auroc", "mean"), ascending=False) # auroc mean over seeds
+    display(table.round(4))
+
+    best = table.index[0]
+    print(f"Chosen (highest mean val AUROC): {best}")
+    return d[d["config"] == best].iloc[0]
