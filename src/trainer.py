@@ -27,6 +27,9 @@ class TrainConfig:
     min_epochs: int = 20
     balanced_batches: bool = False
 
+    def return_dict(self):
+        return asdict(self)
+
 
 def lr_lambda_for(cfg):
     """Learning-rate multiplier per epoch: linear warmup, then cosine down to cfg.min_lr."""
