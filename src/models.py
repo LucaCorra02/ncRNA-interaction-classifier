@@ -58,40 +58,33 @@ class SiameseMLP(nn.Module):
         )
         return self.head(pair).view(-1) # from column vector to row logits vector
 
-class ResidualBlock(nn.Module):
-    def __init__(self, dim, dropout):
-        super().__init__()
-        self.body = nn.Sequential(
-            nn.Linear(dim, dim),
-            nn.BatchNorm1d(dim),
-            nn.ReLU(),
-            nn.Dropout(dropout),
-            nn.Linear(dim, dim),
-            nn.BatchNorm1d(dim),
-        )
-        self.relu = nn.ReLU()
-
-    def forward(self, h):
-        return self.relu(h + self.body(h))
-
 class ResidualMLP(nn.Module):
-    def __init__(self, input_dim, hidden_dim=512, num_blocks=2, dropout=0.2):
+
+    def __init__(self, input_dim, hidden_dim=512, num_layers=2, dropout=0.2):
         super().__init__()
+        # input_dim -> hidden_dim, no skip connection beacuse input and first layer have different dimensions
         self.input_layer = nn.Sequential(
             nn.Linear(input_dim, hidden_dim),
             nn.BatchNorm1d(hidden_dim),
             nn.ReLU(),
+            nn.Dropout(dropout),
         )
+        # the other layers map from hidden_dim -> hidden_dim
+        lay = []
+        for _ in range(num_layers - 1):
+            block = nn.Sequential(
+                nn.Linear(hidden_dim, hidden_dim),
+                nn.BatchNorm1d(hidden_dim),
+                nn.ReLU(),
+                nn.Dropout(dropout),
+            )
+            lay.append(block)
 
-        blocks = []
-
-        for _ in range(num_blocks):
-            blocks.append(ResidualBlock(hidden_dim, dropout))
-
-        self.blocks = nn.Sequential(*blocks)
+        self.layers = nn.ModuleList(lay) # mandatory to add skip connections
         self.output_layer = nn.Linear(hidden_dim, 1)
 
     def forward(self, x):
-        h = self.input_layer(x)
-        h = self.blocks(h)
+        h = self.input_layer(x) # input layer
+        for layer in self.layers:
+            h = h + layer(h) # the layer adds a correction to its input, skip connection
         return self.output_layer(h).view(-1)
