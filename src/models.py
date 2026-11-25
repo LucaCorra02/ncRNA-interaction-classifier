@@ -57,19 +57,3 @@ class SiameseMLP(nn.Module):
             dim = 1
         )
         return self.head(pair).view(-1) # from column vector to row logits vector
-
-class ResidualBlock(nn.Module):
-    def __init__(self, dim, dropout):
-        super().__init__()
-        self.body = nn.Sequential(
-            nn.Linear(dim, dim), 
-            nn.BatchNorm1d(dim),
-            nn.ReLU(),
-            nn.Dropout(dropout),
-            nn.Linear(dim, dim), 
-            nn.BatchNorm1d(dim),
-        )
-        self.relu = nn.ReLU()
-
-    def forward(self, h):
-        return self.relu(h + self.body(h))
