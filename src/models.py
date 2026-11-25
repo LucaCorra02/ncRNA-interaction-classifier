@@ -62,11 +62,11 @@ class ResidualBlock(nn.Module):
     def __init__(self, dim, dropout):
         super().__init__()
         self.body = nn.Sequential(
-            nn.Linear(dim, dim), 
+            nn.Linear(dim, dim),
             nn.BatchNorm1d(dim),
             nn.ReLU(),
             nn.Dropout(dropout),
-            nn.Linear(dim, dim), 
+            nn.Linear(dim, dim),
             nn.BatchNorm1d(dim),
         )
         self.relu = nn.ReLU()
@@ -78,8 +78,8 @@ class ResidualMLP(nn.Module):
     def __init__(self, input_dim, hidden_dim=512, num_blocks=2, dropout=0.2):
         super().__init__()
         self.input_layer = nn.Sequential(
-            nn.Linear(input_dim, hidden_dim), 
-            nn.BatchNorm1d(hidden_dim), 
+            nn.Linear(input_dim, hidden_dim),
+            nn.BatchNorm1d(hidden_dim),
             nn.ReLU(),
         )
 
