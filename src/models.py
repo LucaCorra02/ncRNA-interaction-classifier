@@ -88,3 +88,36 @@ class ResidualMLP(nn.Module):
         for layer in self.layers:
             h = h + layer(h) # the layer adds a correction to its input, skip connection
         return self.output_layer(h).view(-1)
+
+class PairAttention(nn.Module):
+
+    def __init__(self, input_dim, d_model=128, num_layers=1, num_heads=4, dropout=0.2):
+        super().__init__()
+        self.token_dim = input_dim // 4 # get the dimension of each token
+        self.project = nn.Linear(self.token_dim, d_model) # each token is projected to d_model
+        self.role = nn.Parameter(torch.randn(4, d_model) * 0.02) # act like a positional encoding (weight is learned)
+
+        assert d_model % num_heads == 0, f"d_model must be divisible by num_heads"
+        # complete encoder layer, self attention + feedforward + normalization + dropout
+        layer = nn.TransformerEncoderLayer(
+            d_model=d_model, nhead=num_heads,
+            dim_feedforward=2 * d_model,
+            dropout=dropout, batch_first=True
+        )
+        self.encoder = nn.TransformerEncoder(layer, num_layers=num_layers, enable_nested_tensor=False) # stack encoder layer
+        # the result of the FNN is a concatenation of the 4 tokens, so the input dimension is 4 * d_model
+        self.head = nn.Sequential(
+            nn.Linear(4 * d_model, d_model),
+            nn.ReLU(),
+            nn.Dropout(dropout),
+            nn.Linear(d_model, 1),
+        ) # this layer return a probability for the pair of RNAs
+
+    def forward(self, x):
+        n = x.shape[0]
+        # each embedding is split into 4 tokens
+        t = x.reshape(n, 4, self.token_dim) # happened for every sample in the batch
+        t = self.project(t) + self.role # add position econding to the projected tokens
+        t = self.encoder(t)
+        t = t.reshape(n, -1) # concatenate the attention tokens into a single vec
+        return self.head(t).view(-1)
