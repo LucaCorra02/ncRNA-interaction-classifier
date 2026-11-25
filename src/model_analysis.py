@@ -3,6 +3,8 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from metrics import Metrics
 from trainer import Trainer, TrainConfig, set_seed
+from configuration_loader import config_from_row
+import numpy as np
 
 METRICS = ["val_auroc", "val_auprc", "test_auroc", "test_auprc", "test_auroc_4views", "test_auprc_4views"]
 
@@ -17,6 +19,7 @@ class ModelAnalysis:
         self.log = log
         self.groups = groups
         self.rule = rule
+        self.retrained = {} # dict of retrained models {model name: results of train on best configuration}
 
     """
         given a model name, it return the dataframe of the experiments of that model
@@ -82,3 +85,84 @@ class ModelAnalysis:
                 "val_test_corr": configs["val_auroc"].corr(configs["test_auroc"]),
             }
         return pd.DataFrame.from_dict(rows, orient="index")
+
+
+    """
+        retrain the run of one row of the log (same configuration, same seed)
+        and return its hystory and scores on a specified split (test, val, train)
+    """
+    def retrain_model(self, row, model_cls, pdata, split):
+        model_kwargs, cfg = config_from_row(row) # get the params of the model
+        seed = int(row["seed"])
+        set_seed(seed)
+        model = model_cls(pdata.input_dim, **model_kwargs)
+        trainer = Trainer(cfg, verbose=False)
+        # hystory contains the curves value per epoch
+        hystory, _ = trainer.fit(model, pdata, seed) # retrain the model
+        return hystory, trainer.predict_views(model, pdata, split) # get the scores
+
+    """
+        retrain every seed of the chosen configuration of a model
+        the retrain result are cached
+    """
+    def retrain_all_seed(self, name, model_cls, pdata, split="test"):
+        if name in self.retrained: return self.retrained[name] # already retrained
+
+        y = pdata.arrays("test")[1] # corresponding labels
+        results = []
+        for _, row in self.chosen_runs(name).iterrows():
+            history, scores = self.retrain_model(row, model_cls, pdata, split) # single seed retrain
+            auroc = Metrics(y, scores["original"]).ranking_no_thr()["auroc"]
+            print(f"Retrain {name}: seed {row['seed']} | test AUROC {auroc:.4f} (in the log: {row['test_auroc']:.4f})")
+            results.append({"row": row, "history": history, "scores": scores})
+            self.retrained[name] = results
+        return self.retrained[name]
+
+    """
+        plot the ROC and PR curves on the test set of the chosen configuration of each model
+        the curves value are the mean over the seeds of the chosen configuration
+        the band is the standard deviation over the seeds
+    """
+    def plot_roc_pr(self, models, pdata, view="original", save_path=None):
+        y = pdata.arrays("test")[1] # get the labels of the test set
+        grid = np.linspace(0, 1, 101) # 100 points same distance in the interval [0, 1] to read the curves value
+
+        fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+
+        for name, model_cls in models.items(): # for each model
+            tprs, precs, aurocs, auprcs = [], [], [], [] # metric value for each seed
+            for result in self.retrain_all_seed(name, model_cls, pdata, "test"): # for each seed
+                met = Metrics(y, result["scores"][view])
+                fpr, tpr = met.curves()["roc"]
+                rec, prec = met.curves()["pr"]
+                # we apply linear interpolation to have same metrics arrays length for each seed
+                tprs.append(np.interp(grid, fpr, tpr))
+                precs.append(np.interp(grid, rec[::-1], prec[::-1])) # we reverse the arrays because the recall is decreasing
+                areas = met.ranking_no_thr()
+                aurocs.append(areas["auroc"])
+                auprcs.append(areas["auprc"])
+
+            # we compute the mean and std over the seeds
+            mean, std = np.mean(tprs, axis=0), np.std(tprs, axis=0)
+            line, = axes[0].plot(grid, mean, lw=2, label=f"{name}  AUROC={np.mean(aurocs):.3f} +- {np.std(aurocs, ddof=1):.3f}")
+            axes[0].fill_between(grid, mean - std, mean + std, color=line.get_color(), alpha=0.15)
+
+            m, s = np.mean(precs, axis=0), np.std(precs, axis=0)
+            line, = axes[1].plot(grid, m, lw=2, label=f"{name}  AUPRC={np.mean(auprcs):.3f} +- {np.std(auprcs, ddof=1):.3f}")
+            axes[1].fill_between(grid, m - s, m + s, color=line.get_color(), alpha=0.15)
+
+        axes[0].plot([0, 1], [0, 1], ls="--", color="gray")
+        axes[1].axhline(y.mean(), ls="--", color="gray")
+        axes[0].set_xlabel("False Positive Rate", fontsize=13)
+        axes[0].set_ylabel("True Positive Rate", fontsize=13)
+        axes[1].set_xlabel("Recall", fontsize=13)
+        axes[1].set_ylabel("Precision", fontsize=13)
+        axes[0].legend(fontsize=11, loc="lower right")
+        axes[1].legend(fontsize=11, loc="upper right")
+        for ax in axes: ax.grid(True)
+
+        fig.suptitle(f"chosen configuration of each model, test set ({view}), mean +- std over seeds")
+        plt.tight_layout()
+        if save_path is not None:
+            plt.savefig(save_path, dpi=150, bbox_inches="tight")
+        plt.show()
