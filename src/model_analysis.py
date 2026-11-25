@@ -166,3 +166,31 @@ class ModelAnalysis:
         if save_path is not None:
             plt.savefig(save_path, dpi=150, bbox_inches="tight")
         plt.show()
+
+    
+    def plot_training(self, models, pdata, split="test", save_path=None):
+        fig, axes = plt.subplots(len(models), 2, figsize=(12, 3.5 * len(models)), squeeze=False)
+
+        for i, (name, model_cls) in enumerate(models.items()):
+            loss_ax, auroc_ax = axes[i]                      # the two panels of this model
+            for j, result in enumerate(self.retrain_all_seed(name, model_cls, pdata, split)):
+                history = result["history"]
+                seed = result["row"]["seed"]
+                epochs = range(1, len(history["train_loss"]) + 1)
+                color = f"C{j}"                              # matplotlib colors C0, C1, C2: one per seed
+
+                loss_ax.plot(epochs, history["train_loss"], color=color, ls="--")
+                loss_ax.plot(epochs, history["val_loss"], color=color, label=f"seed {seed}")
+                auroc_ax.plot(epochs, history["val_auroc"], color=color)
+                auroc_ax.axvline(result["row"]["best_epoch"], color=color, ls=":")
+
+            loss_ax.set(title=f"{name}: loss (train dashed, validation solid)", xlabel="Epoch", ylabel="BCE loss")
+            auroc_ax.set(title=f"{name}: validation AUROC (dotted: epoch kept)", xlabel="Epoch", ylabel="Validation AUROC")
+            loss_ax.legend(fontsize=9)
+            loss_ax.grid(True)
+            auroc_ax.grid(True)
+
+        plt.tight_layout()
+        if save_path is not None:
+            plt.savefig(save_path, dpi=150, bbox_inches="tight")
+        plt.show()
