@@ -73,3 +73,25 @@ class ResidualBlock(nn.Module):
 
     def forward(self, h):
         return self.relu(h + self.body(h))
+
+class ResidualMLP(nn.Module):
+    def __init__(self, input_dim, hidden_dim=512, num_blocks=2, dropout=0.2):
+        super().__init__()
+        self.input_layer = nn.Sequential(
+            nn.Linear(input_dim, hidden_dim), 
+            nn.BatchNorm1d(hidden_dim), 
+            nn.ReLU(),
+        )
+
+        blocks = []
+
+        for _ in range(num_blocks):
+            blocks.append(ResidualBlock(hidden_dim, dropout))
+
+        self.blocks = nn.Sequential(*blocks)
+        self.output_layer = nn.Linear(hidden_dim, 1)
+
+    def forward(self, x):
+        h = self.input_layer(x)
+        h = self.blocks(h)
+        return self.output_layer(h).view(-1)
