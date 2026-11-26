@@ -219,7 +219,7 @@ class ModelAnalysis:
         the predictions are divided by the view (origianl, swap, reverse, revswap)
     """
     def save_predictions(self, models, pdata, path, split="test"):
-        n_seen, _ = pdata.n_seen(split)                       # 0, 1 or 2 for every pair of the split
+        n_seen, _ = pdata.n_seen(split)
         tables = []
         for name, model_cls in models.items():
             for result in self.retrain_all_seed(name, model_cls, pdata, split): # get it from the cache
