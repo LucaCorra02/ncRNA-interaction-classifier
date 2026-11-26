@@ -212,3 +212,26 @@ class ModelAnalysis:
         if save_path is not None:
             plt.savefig(save_path, dpi=150, bbox_inches="tight")
         plt.show()
+
+
+    """
+        save the test predictions of the chosen configuration of each model, one row per model
+        the predictions are divided by the view (origianl, swap, reverse, revswap)
+    """
+    def save_predictions(self, models, pdata, path, split="test"):
+        n_seen, _ = pdata.n_seen(split)                       # 0, 1 or 2 for every pair of the split
+        tables = []
+        for name, model_cls in models.items():
+            for result in self.retrain_all_seed(name, model_cls, pdata, split): # get it from the cache
+                table = pdata.splits[split][["pair_id", "interaction_id", "label"]].copy() # get pari info and label
+                table.insert(0, "model", name)
+                table.insert(1, "seed", int(result["row"]["seed"]))
+                table["n_seen"] = n_seen
+                # for every view, we add the score of the model on that view
+                for view, scores in result["scores"].items(): table[view] = scores
+                tables.append(table)
+
+        predictions = pd.concat(tables, ignore_index=True) # concatenate all the models predictions
+        predictions.to_csv(path, index=False)
+        print(f"saved pred: {len(predictions)} to {path}")
+        return predictions
