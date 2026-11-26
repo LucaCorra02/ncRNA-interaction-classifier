@@ -143,13 +143,13 @@ class ModelAnalysis:
                 auprcs.append(areas["auprc"])
 
             # we compute the mean and std over the seeds
-            mean, std = np.mean(tprs, axis=0), np.std(tprs, axis=0)
-            line, = axes[0].plot(grid, mean, lw=2, label=f"{name}  AUROC={np.mean(aurocs):.3f} +- {np.std(aurocs, ddof=1):.3f}")
-            axes[0].fill_between(grid, mean - std, mean + std, color=line.get_color(), alpha=0.15)
+            mean, std = np.mean(tprs, axis=0), np.std(tprs, axis=0) # mean and std over the seeds
+            line, = axes[0].plot(grid, mean, lw=2, label=f"{name}  AUROC={np.mean(aurocs):.3f} +- {np.std(aurocs, ddof=1):.3f}") # plot the mean curve
+            axes[0].fill_between(grid, mean - std, mean + std, color=line.get_color(), alpha=0.10) # color band for the std
 
             m, s = np.mean(precs, axis=0), np.std(precs, axis=0)
             line, = axes[1].plot(grid, m, lw=2, label=f"{name}  AUPRC={np.mean(auprcs):.3f} +- {np.std(auprcs, ddof=1):.3f}")
-            axes[1].fill_between(grid, m - s, m + s, color=line.get_color(), alpha=0.15)
+            axes[1].fill_between(grid, m - s, m + s, color=line.get_color(), alpha=0.10)
 
         axes[0].plot([0, 1], [0, 1], ls="--", color="gray")
         axes[1].axhline(y.mean(), ls="--", color="gray")
@@ -162,6 +162,52 @@ class ModelAnalysis:
         for ax in axes: ax.grid(True)
 
         fig.suptitle(f"chosen configuration of each model, test set ({view}), mean +- std over seeds")
+        plt.tight_layout()
+        if save_path is not None:
+            plt.savefig(save_path, dpi=150, bbox_inches="tight")
+        plt.show()
+
+    
+    """
+        training curves of the chosen configuration of each model
+        left: loss curves (train), right: validation AUROC curves
+        plot are for a specific seed
+    """
+    def plot_training(self, models, pdata, split="test", seed=None, save_path=None):
+        fig, axes = plt.subplots(len(models), 2, figsize=(12, 3.5 * len(models)), squeeze=False)
+
+        for i, (name, model_cls) in enumerate(models.items()):
+            results = self.retrain_all_seed(name, model_cls, pdata, split)
+            if seed is None:
+                result = results[0]
+            else:
+                for r in results:
+                    if r["row"]["seed"] == seed:
+                        result = r
+                        break
+
+            history = result["history"]
+            run_seed = result["row"]["seed"]
+            epochs = range(1, len(history["train_loss"]) + 1)
+            best = int(result["row"]["best_epoch"]) # best epoch with max val AUROC
+            last = len(history["train_loss"]) # early stopping epoch
+
+            loss_ax, auroc_ax = axes[i]
+            loss_ax.plot(epochs, history["train_loss"], color="C0", lw=2, label="train")
+            loss_ax.plot(epochs, history["val_loss"], color="C1", lw=2, label="validation")
+            loss_ax.axhline(np.log(2), color="black", lw=1, ls="-.", label="0.5")
+            auroc_ax.plot(epochs, history["val_auroc"], color="C2", lw=2, label="validation AUROC")
+
+            for ax in (loss_ax, auroc_ax):
+                ax.axvline(best, color="gray", ls="--", label=f"best epoch ({best})")
+                ax.axvline(last, color="red", ls=":", label=f"stopped ({last})")
+                ax.set_xlabel("Epoch")
+                ax.grid(True)
+                ax.legend(fontsize=8)
+
+            loss_ax.set(title=f"{name}, seed {run_seed}: loss", ylabel="BCE loss")
+            auroc_ax.set(title=f"{name}, seed {run_seed}: validation AUROC", ylabel="Validation AUROC")
+
         plt.tight_layout()
         if save_path is not None:
             plt.savefig(save_path, dpi=150, bbox_inches="tight")
