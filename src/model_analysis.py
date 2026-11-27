@@ -82,7 +82,7 @@ class ModelAnalysis:
                 "all_test_auprc": configs["test_auprc"].mean(),
                 "all_test_auroc_4views": configs["test_auroc_4views"].mean(),
                 "all_test_auprc_4views": configs["test_auprc_4views"].mean(),
-                "val_test_corr": configs["val_auroc"].corr(configs["test_auroc"]),
+                "val_test_corr": configs["val_auroc"].corr(configs["test_auroc"]) if len(configs) > 1 else float("nan"),
             }
         return pd.DataFrame.from_dict(rows, orient="index")
 
