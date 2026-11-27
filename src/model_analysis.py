@@ -4,6 +4,7 @@ import pandas as pd
 from metrics import Metrics
 from trainer import Trainer, TrainConfig, set_seed
 from configuration_loader import config_from_row
+from sklearn.metrics import roc_auc_score
 import numpy as np
 
 METRICS = ["val_auroc", "val_auprc", "test_auroc", "test_auprc", "test_auroc_4views", "test_auprc_4views"]
@@ -212,6 +213,20 @@ class ModelAnalysis:
         if save_path is not None:
             plt.savefig(save_path, dpi=150, bbox_inches="tight")
         plt.show()
+
+    """
+        return the difference of AUROC between two models on the same test set
+        the confidence interval is computed with paired bootstrap
+    """
+    @staticmethod
+    def paired_bootstrap(y, a, b, n_boot=2000, seed=0):
+        rng = np.random.default_rng(seed)
+        diffs = []
+        for _ in range(n_boot):
+            idx = rng.integers(0, len(y), len(y)) # some test pairs are repeated, some are left out
+            diffs.append(roc_auc_score(y[idx], a[idx]) - roc_auc_score(y[idx], b[idx])) # get auroc difference on the same resampled test pairs
+        low, high = np.percentile(diffs, [2.5, 97.5])
+        return roc_auc_score(y, a) - roc_auc_score(y, b), low, high
 
 
     """
