@@ -6,6 +6,7 @@ from trainer import Trainer, TrainConfig, set_seed
 from configuration_loader import config_from_row
 from sklearn.metrics import roc_auc_score
 import numpy as np
+import seaborn as sns
 
 METRICS = ["val_auroc", "val_auprc", "test_auroc", "test_auprc", "test_auroc_4views", "test_auprc_4views"]
 
@@ -100,7 +101,7 @@ class ModelAnalysis:
         trainer = Trainer(cfg, verbose=False)
         # hystory contains the curves value per epoch
         hystory, _ = trainer.fit(model, pdata, seed) # retrain the model
-        return hystory, trainer.predict_views(model, pdata, split) # get the scores
+        return hystory, trainer.predict_views(model, pdata, split), trainer.predict_views(model, pdata, "val") # get the scores also on val set
 
     """
         retrain every seed of the chosen configuration of a model
@@ -112,10 +113,10 @@ class ModelAnalysis:
         y = pdata.arrays("test")[1] # corresponding labels
         results = []
         for _, row in self.chosen_runs(name).iterrows():
-            history, scores = self.retrain_model(row, model_cls, pdata, split) # single seed retrain
+            history, scores, validation_score = self.retrain_model(row, model_cls, pdata, split) # single seed retrain
             auroc = Metrics(y, scores["original"]).ranking_no_thr()["auroc"]
             print(f"Retrain {name}: seed {row['seed']} | test AUROC {auroc:.4f} (in the log: {row['test_auroc']:.4f})")
-            results.append({"row": row, "history": history, "scores": scores})
+            results.append({"row": row, "history": history, "scores": scores, "validation_score": validation_score})
             self.retrained[name] = results
         return self.retrained[name]
 
@@ -213,6 +214,49 @@ class ModelAnalysis:
         if save_path is not None:
             plt.savefig(save_path, dpi=150, bbox_inches="tight")
         plt.show()
+
+    """
+        normalized confusion matrix on the test set of the chosen configuration
+        of each model, mean over the seeds
+    """
+    def plot_confusion(self, models, pdata, save_path=None):
+        y_val = pdata.arrays("val")[1]
+        y_test = pdata.arrays("test")[1]
+        fig, axes = plt.subplots(1, len(models), figsize=(4 * len(models), 3.6), squeeze=False)
+        for ax, (name, model_cls) in zip(axes[0], models.items()):
+            matrices = []
+            for result in self.retrain_all_seed(name, model_cls, pdata):
+                thr = Metrics.youden_threshold(y_val, result["validation_score"]["original"])
+                matrices.append(Metrics(y_test, result["scores"]["original"]).confusion(thr, normalize="true"))
+
+            sns.heatmap(np.mean(matrices, axis=0), annot=True, fmt=".2f", cmap="Blues", vmin=0, vmax=1,
+                        cbar=False, ax=ax, xticklabels=["pred 0", "pred 1"], yticklabels=["true 0", "true 1"])
+            ax.set_title(name)
+
+        plt.tight_layout()
+        if save_path is not None:
+            plt.savefig(save_path, dpi=150, bbox_inches="tight")
+        plt.show()
+
+    """
+        return metrics with trheshold, like accuracy, precision, recall, f1, etc.
+        metrics are computed on the test set (orginal and over all 4 views), with the best config model
+        the threshold is computed on the validation set with Youden
+    """
+    def threshold_metrics(self, models, pdata):
+        y_val = pdata.arrays("val")[1] # labels of the validation set
+        y_test = pdata.arrays("test")[1] # labels of the test set
+        rows = []
+        for name, model_cls in models.items():
+            for result in self.retrain_all_seed(name, model_cls, pdata):
+                for view in ["original", "mean_4_views"]:
+                    # threshold chosen on the validation scores of the same view
+                    thr = Metrics.youden_threshold(y_val, result["validation_score"][view])
+                    metrics = Metrics(y_test, result["scores"][view]).all_metrics(thr) # metrics on the test set
+                    metrics["model"] = name
+                    metrics["view"] = view
+                    rows.append(metrics)
+        return pd.DataFrame(rows).groupby(["model", "view"]).mean(numeric_only=True)
 
     """
         return the difference of AUROC between two models on the same test set
