@@ -197,7 +197,11 @@ class ModelAnalysis:
             loss_ax, auroc_ax = axes[i]
             loss_ax.plot(epochs, history["train_loss"], color="C0", lw=2, label="train")
             loss_ax.plot(epochs, history["val_loss"], color="C1", lw=2, label="validation")
-            loss_ax.axhline(np.log(2), color="black", lw=1, ls="-.", label="0.5")
+
+            y_val = pdata.arrays("val")[1] # get the labels of the validation set
+            p = y_val.mean() # mean num of positive labels
+            ref = -(p * np.log(p) + (1 - p) * np.log(1 - p)) # loss of a model that always predicts p
+            loss_ax.axhline(ref, color="black", lw=1, ls="-.", label=f"constant predictor ({ref:.3f})")
             auroc_ax.plot(epochs, history["val_auroc"], color="C2", lw=2, label="validation AUROC")
 
             for ax in (loss_ax, auroc_ax):
@@ -243,7 +247,7 @@ class ModelAnalysis:
         metrics are computed on the test set (orginal and over all 4 views), with the best config model
         the threshold is computed on the validation set with Youden
     """
-    def threshold_metrics(self, models, pdata):
+    def threshold_metrics(self, models, pdata, fixed_threshold=None):
         y_val = pdata.arrays("val")[1] # labels of the validation set
         y_test = pdata.arrays("test")[1] # labels of the test set
         rows = []
@@ -251,7 +255,9 @@ class ModelAnalysis:
             for result in self.retrain_all_seed(name, model_cls, pdata):
                 for view in ["original", "mean_4_views"]:
                     # threshold chosen on the validation scores of the same view
-                    thr = Metrics.youden_threshold(y_val, result["validation_score"][view])
+                    thr = fixed_threshold
+                    if fixed_threshold is None:
+                        thr = Metrics.youden_threshold(y_val, result["validation_score"][view])
                     metrics = Metrics(y_test, result["scores"][view]).all_metrics(thr) # metrics on the test set
                     metrics["model"] = name
                     metrics["view"] = view
