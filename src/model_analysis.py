@@ -265,18 +265,18 @@ class ModelAnalysis:
         return pd.DataFrame(rows).groupby(["model", "view"]).mean(numeric_only=True)
 
     """
-        return the difference of AUROC between two models on the same test set
+        return the difference of AUROC or (AUPRC) between two models on the same test set
         the confidence interval is computed with paired bootstrap
     """
     @staticmethod
-    def paired_bootstrap(y, a, b, n_boot=2000, seed=0):
+    def paired_bootstrap(y, a, b, n_boot=2000, seed=0, metric=roc_auc_score):
         rng = np.random.default_rng(seed)
         diffs = []
         for _ in range(n_boot):
-            idx = rng.integers(0, len(y), len(y)) # some test pairs are repeated, some are left out
-            diffs.append(roc_auc_score(y[idx], a[idx]) - roc_auc_score(y[idx], b[idx])) # get auroc difference on the same resampled test pairs
+            idx = rng.integers(0, len(y), len(y))
+            diffs.append(metric(y[idx], a[idx]) - metric(y[idx], b[idx]))
         low, high = np.percentile(diffs, [2.5, 97.5])
-        return roc_auc_score(y, a) - roc_auc_score(y, b), low, high
+        return metric(y, a) - metric(y, b), low, high
 
 
     """
