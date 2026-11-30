@@ -15,6 +15,7 @@
 )
 
 #include "section/01_introduction.typ"
+#include "section/02_Metods.typ"
 
 
 // Bibliografia

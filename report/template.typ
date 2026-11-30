@@ -50,21 +50,14 @@
   set heading(numbering: "1.1")
   set math.equation(numbering: "(1)")
 
-  show heading.where(level: 1): it => {
-    v(1.2em, weak: true)
-    block(text(size: 13pt, weight: "bold", it))
-    v(0.45em, weak: true)
-  }
-  show heading.where(level: 2): it => {
-    v(0.95em, weak: true)
-    block(text(size: 11.2pt, weight: "bold", it))
-    v(0.35em, weak: true)
-  }
-  show heading.where(level: 3): it => {
-    v(0.7em, weak: true)
-    block(text(size: 10.5pt, weight: "bold", style: "italic", it))
-    v(0.25em, weak: true)
-  }
+  show heading.where(level: 1): set text(size: 13pt, weight: "bold")
+  show heading.where(level: 1): set block(above: 1.8em, below: 1.0em)
+
+  show heading.where(level: 2): set text(size: 11.2pt, weight: "bold")
+  show heading.where(level: 2): set block(above: 1.4em, below: 0.85em)
+
+  show heading.where(level: 3): set text(size: 10.5pt, weight: "bold", style: "italic")
+  show heading.where(level: 3): set block(above: 1.1em, below: 0.7em)
 
   show figure.caption: it => {
     set text(size: 9pt)
@@ -103,7 +96,7 @@
     v(8pt)
   }
 
-  line(length: 100%, stroke: 0.5pt + luma(180))
+  line(length: 100%, stroke: 0.9pt + luma(180))
   v(6pt)
 
   // Inserisce tutto il contenuto di main.typ (inclusi i file #include)
