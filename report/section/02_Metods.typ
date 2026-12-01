@@ -163,3 +163,33 @@ By computing the cosine similarity between two random sequences, we find out tha
 === Embeddings visualization
 // # TODO: Gallia
 TODO: Gallia
+
+== Used architectures <sec:architectures>
+
+All architectures have the same input and output, in this way they can be compared directly. The input is the embedding of the pair, and the output is a single logit. Each proposed architecture is compared with the baseline MLP, and each tests a hypothesis on why the baseline fails. The architectures are implemented in `PyTorch` #footnote[https://pytorch.org/].
+
+- *MLP (baseline)*: Is a simple feed-forward network. Each layer is a stack of blocks, each composed of: $"Linear" -> "BatchNorm" -> "ReLU" -> "Dropout"$, followed by a linear output layer. The default configuration has $4$ layers of $1024$ units ($5.8$M parameters).
+
+- *Residual MLP*: Has the same underlying layers as the MLP, but with a *skip connection* around every hidden layer after the first. Each layer learns a correction to the identity:
+  $ bold(h)_(l+1) = bold(h)_l + F_l (bold(h)_l) $
+  Our hypothesis is that the MLP fails because of optimisation issues, and the skip connections help the gradient flow through the network.
+
+- *Siamese MLP*: The main idea behind this architecture is to learn a representation of each RNA independently, and then compare them explicitly (not just concatenating the embeddings). The architecture is composed by a *shared encoder* (same weights) $"Linear" -> "LayerNorm" -> "ReLU" -> "Dropout blocks"$ that maps each RNA to $bold(h)_a$ and $bold(h)_b$. Finally, a head receives the concatenation of three terms and returns a single logit:
+  $ z = [h_a + h_b, abs(h_a - h_b), h_a dot h_b] $
+
+  where $dot$ is the element-wise product. The model is symmetric by construction, $f(a, b) = f(b, a)$. Sharing the encoder also reduces the parameters.
+
+
+- *Pair attention*: Our hypothesis is that the MLP fails because it cannot compare the two RNAs in a flexible way. To test this, we try to compute a *self-attention* between the two RNAs. To achieve this, we treat the pair as a sequence of four tokens, where each RNA is represented by two tokens (mean and max pooled embeddings), each projected to $d_"model"$. Also, we add a learned role embedding to each token, to identify the RNA and the pooling strategy. A Transformer encoder layer @vaswani2023attentionneed mixes the tokens with multi-head self-attention:
+  $ "Attention"(Q, K, V) = "softmax"((Q K^top) / sqrt(d_k)) V $
+
+  followed by a feed-forward block, residual connections and LayerNorm. With four tokens, the $4 times 4$ attention map of each head includes the attention between the tokens of the two RNAs and the weights change from pair to pair. The four output tokens are concatenated and passed to a two-layer head.\
+  The main issue with this architecture is that the attention is computed on the pooled embeddings, so it can learn how to compare $4$ resumed vectors, but it cannot learn a specific set of weights for the features of the two RNAs. The model has $1.2$M parameters.
+
+== Training
+
+
+
+
+=== Hyperparameter tuning
+== Evaluation
