@@ -53,15 +53,15 @@ By using the `networkx`#footnote[https://networkx.org/en/] library, we analyzed 
 
 #figure(
   pad(x: -0.8cm, image("/report/img/lncRNA-snoRNA_cytoscape_network.pdf", width: 98%)),
-  caption:[
+  caption: [
     Visiualization of the graph with Cytoscape (Organic Layout). Size of the nodes is proportional to their degree, and the color indicates the RNA type (blue: lncRNA, red: snoRNA)
-  ]
+  ],
 )<fig:graph-plot>
 
-To better understand the influence of hubs, we firstly apllied two measures of centrality (other than degree): _PageRank_ and _betweenness_. The hubs found by these measures largely coincide with the degree hubs ($80-90%$ of the top $10$). This shows that the hubs are not only highly connected, but also important for the flow of information in the graph. Furthermore, to check whether the hubs reflect biology or artifacts of dataset construction, we performed two checks: *gene collapse* and *exclusive partners*:
+To better understand the influence of hubs, we firstly apllied two measures of centrality (other than degree): _PageRank_ and _betweenness_. The hubs found by these measures largely coincide with the degree hubs ($80\-90%$ of the top $10$). This shows that the hubs are not only highly connected, but also important for the flow of information in the graph. Furthermore, to check whether the hubs reflect biology or artifacts of dataset construction, we performed two checks: *gene collapse* and *exclusive partners*:
 1. *Gene collapse.* In RNAInter, one gene-level interaction is expanded into multiple transcript level pairs. Collapsing transcripts that share the same gene (`symbol`) into a single node, reduces the graph from $781$ to $509$ nodes ($-34.8\%$) and from $1,516$ to $939$ edges ($-38.1\%$). Interestingly, the top `lncRNA` hubs keep almost the same degree, while `snoRNA` hubs lose a large fraction of their connections (_Snora44_ drops from $43$ to $24$). This shows that many partners of `snoRNA` hubs are multiple isoforms of the same `lncRNA` genes.
 
-2. *Exclusive partners.* For each hub, we measured the percentage of its neighbors that have degree $1$ (leaf nodes connected only to that hub). While `lncRNA` hubs have few exclusive partners ($1.5\%-17.9\%$), `snoRNA` hubs show $39.3\%-62.2\%$ exclusive partners. This creates clear star-like clusters in the `Cytoscape`#footnote[https://cytoscape.org/] plot (@fig:graph-plot), a pattern typical of single RNA targeted experiments (further amplified by `lncRNA` isoforms).
+2. *Exclusive partners.* For each hub, we measured the percentage of its neighbors that have degree $1$ (leaf nodes connected only to that hub). While `lncRNA` hubs have few exclusive partners ($1.5\%-17.9\%$), `snoRNA` hubs show $39.3\%\-62.2\%$ exclusive partners. This creates clear star-like clusters in the `Cytoscape`#footnote[https://cytoscape.org/] plot (@fig:graph-plot), a pattern typical of single RNA targeted experiments (further amplified by `lncRNA` isoforms).
 
 #block(breakable: false)[
   #show figure.caption: it => {
@@ -72,7 +72,7 @@ To better understand the influence of hubs, we firstly apllied two measures of c
   #grid(
     columns: (1.6fr, 1.6fr),
     column-gutter: 6pt,
-    align: center ,
+    align: center,
 
     [
       #figure(
@@ -84,9 +84,7 @@ To better understand the influence of hubs, we firstly apllied two measures of c
             stroke: none,
             inset: (x: 2.5pt, y: 4pt),
             table.hline(stroke: 0.8pt),
-            table.header(
-              [*Seq ID*], [*Symbol*], [*Cat.*], [*Deg*], [*G.Deg*], [*Priv%*], [*PR*], [*Betw*],
-            ),
+            table.header([*Seq ID*], [*Symbol*], [*Cat.*], [*Deg*], [*G.Deg*], [*Priv%*], [*PR*], [*Betw*]),
             table.hline(stroke: 0.4pt),
             [Sa7ebb…], [_Dancr_], [lnc], [69], [63], [4.3], [0.016], [0.050],
             [Sa2267…], [_Dancr_], [lnc], [67], [63], [1.5], [0.015], [0.046],
@@ -113,10 +111,25 @@ To better understand the influence of hubs, we firstly apllied two measures of c
   )
 ]
 
+=== Negative sampling
+
+The dataset contains only positive pairs, so we need to create negative pairs to train a model. We create two datasets: a balanced one with one negative per positive ($1:1$), and an imbalanced one with ten negatives per positive ($1:10$). For each positive pair $(r_i, r_j)$ the negative pairs are created by keeping $r_i$ and replacing $r_j$ with a RNA molecule $r^'$ such that: $(r_i, r^')$ is not a known interaction, $r^'$ is of the same category and species of $r_j$, and $r^'$ is not an isoform of the gene of $r_i$. The negative pairs are drawn from the same split among the RNAs of the positive pairs, so that RNAs with many partners are drawn more often.
+
+The aim of this construction is to have a *degree matching* between positives and negatives. In this way a model cannot learn to predict interactions based on the degree of the RNAs, but must learn to recognize the features of interacting pairs. This type of model based on degree is the comparison baseline used on the 1:10 dataset, where the degree can be exploited to create a shorcut to predict interactions.
+
+=== Data augmentation
+
+Each training pair $(r_i,r_j)$ is presented in four *views*:
+$
+  (r_i, r_j), (r_j, r_i), (r_i^(-1), r_j^(-1)), (r_j^(-1), r_i^(-1))
+$
+where $r^(-1)$ is the sequence read from $3^'$ to $5^'$ (sequence read in reverse). This agumentation aim to increase the size of the training set and to make the model invariant to the order of the sequences and to the direction of the sequences. Reversing both sequences keeps their relative alignment and local motifs while producing a different embedding (thanks to positional encoding). The training set grows from $2180$ to $8720$ rows.
+
+Note that Validation, early stopping and model selection use the original view only. On the test set we report the original view and the mean score over the four views (regardless of the number of views used in training).
+
 === Data splitting
 
-
-Positive pairs are experimentally supported interactions; for each positive the dataset provides one negative (balanced dataset, 1:1) or ten (imbalanced dataset, 1:10). The split (70/10/20) is made by RNAInter interaction: all the transcript pairs of one interaction belong to the same split, while the same RNA can appear in different splits. @tab:splits reports the number of pairs.
+The dataset is split into _training_, _validation_ and _test_ sets with a $70\-10\-20$ ratio. @tab:splits reports the number of pairs in each split for both the balanced and imbalanced datasets. The split is performed based on RNAInter interactions (like splitting on the edges). This ensures that each individual interaction appears only once across the sets. However, a single molecule may be involved in multiple interactions, especially if it acts as a hub. Since the split is not based on molecules (nodes), it is possible for the entities involved in a given interaction to have already been encountered by the model. Infact, if we consider the $274$ pairs in the test set, $61%$ of them have both RNAs seen in training, $34%$ one, and $4%$ ($22$ pairs) none. The test set measures the prediction of new interactions mostly between known RNAs.
 
 #figure(
   table(
@@ -130,29 +143,5 @@ Positive pairs are experimentally supported interactions; for each positive the 
     [1:10], [1090 / 10 896], [152 / 1372], [274 / 2464],
     table.hline(),
   ),
-  caption: [Number of pairs per split (positives / negatives). The positives and the 1:1 negatives are the same in both datasets.],
+  caption: [Number of pairs per split (positives / negatives).\ The positives and the 1:1 negatives are the same in both datasets.],
 ) <tab:splits>
-
-The pairs involve 781 unique sequences: 482 lncRNAs (119--1022 nt) and 299 snoRNAs (35--271 nt), mostly from mouse (1309 of the 1516 positive pairs) and human (207). All sequences are at most 1022 nt long, the input limit of RNA-FM. Since RNAs are shared across splits, 61% of the test pairs have both RNAs seen in training, 34% one, and 4% (22 pairs) none: the test set measures the prediction of new interactions mostly between known RNAs.
-
-=== Negative sampling
-
-Known interaction databases contain only positives, so negatives are constructed. For each positive $(x, y)$ the dataset keeps $x$ and replaces $y$ with $y'$ of the same category and species, drawn from the same split among the RNAs of the positive pairs, so that RNAs with many partners are drawn more often. The pair $(x, y')$ must not be a known interaction, $y'$ must not be an isoform of the gene of $x$, and no pair is repeated.
-
-The aim of this *degree matching* is that every RNA appears about as often among the negatives as among the positives. Otherwise a model could learn which RNAs are frequent instead of which pairs interact. We measure this shortcut with a *degree predictor*, which ignores the sequences and scores a pair with the sum of the training degrees of its RNAs:
-
-$ s(x, y) = d(x) + d(y) $ <eq:degree>
-
-where $d(dot)$ is the number of positive partners in the training set.
-
-=== Interaction graph
-
-
-// TODO: Figure with the degree distribution (notebook 02), if space allows.
-
-=== Data augmentation
-
-Each training pair is presented in four *views*: original $(x, y)$, swapped $(y, x)$, reversed $(x^(-1), y^(-1))$ and swapped-reversed $(y^(-1), x^(-1))$, where $x^(-1)$ is the sequence read from 3′ to 5′. Swapping teaches the symmetry of the interaction to models that are not symmetric by construction. Reversing both sequences keeps their relative alignment and local motifs while producing a different embedding, since the reversed sequence is embedded separately. The training set grows from 2180 to 8720 rows.
-
-Validation, early stopping and model selection use the original view only. On the test set we report the original view and the mean score over the four views (test-time augmentation); the mean is always taken over all four views, whatever views were used in training.
-
