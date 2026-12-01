@@ -148,3 +148,14 @@ where $r^(-1)$ is the sequence read from $3'$ to $5'$ (sequence read in reverse)
 
 Note that Validation, early stopping and model selection use the original view only. On the test set we report the original view and the mean score over the four views (regardless of the number of views used in training).
 
+== Embeddings extraction <sec:embeddings>
+
+Each RNA sequence is represented as a fixed-length vector using frozen embeddings from two pre-trained models. The first model used is `RNA-FM` @chen2022interpretable, a transformer-based encoder comprising $12$ bidirectional attention layers. It was trained on over $23$ million ncRNA sequences via self-supervised masked-token prediction, yielding embeddings of dimension $H = 640$. Each nucleotide is tokenized individually, producing a hidden representation matrix $X in R^(L * H)$ for sequence length $L$. The second model is `biRNA-BERT` @tahmid2025birnabert, a `BERT` encoder with H = 768, trained with both nucleotide and BPE tokens; we use one token per nucleotide. \
+In both cases, the embeddings are extracted from the last layer of the models, and the resulting vectors are pooled with mean and max *pooling strategy*. The resulting vectors are concatenated to form a single vector for each RNA pair $(a,b)$:
+$
+  v(a,b) = ["mean"(a), "max"(a), "mean"(b), "max"(b)]
+$
+
+=== Embeddings visualization
+// # TODO: Gallia
+TODO: Gallia
