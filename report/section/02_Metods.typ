@@ -150,11 +150,15 @@ Note that Validation, early stopping and model selection use the original view o
 
 == Embeddings extraction <sec:embeddings>
 
-Each RNA sequence is represented as a fixed-length vector using frozen embeddings from two pre-trained models. The first model used is `RNA-FM` @chen2022interpretable, a transformer-based encoder comprising $12$ bidirectional attention layers. It was trained on over $23$ million ncRNA sequences via self-supervised masked-token prediction, yielding embeddings of dimension $H = 640$. Each nucleotide is tokenized individually, producing a hidden representation matrix $X in R^(L * H)$ for sequence length $L$. The second model is `biRNA-BERT` @tahmid2025birnabert, a `BERT` encoder with H = 768, trained with both nucleotide and BPE tokens; we use one token per nucleotide. \
-In both cases, the embeddings are extracted from the last layer of the models, and the resulting vectors are pooled with mean and max *pooling strategy*. The resulting vectors are concatenated to form a single vector for each RNA pair $(a,b)$:
+Each RNA sequence is represented as a fixed-length vector using frozen embeddings from two pre-trained models. The first model used is `RNA-FM` @chen2022interpretable, a transformer-based encoder comprising $12$ bidirectional attention layers. It was trained on over $23$ million ncRNA sequences via self-supervised masked-token prediction, yielding embeddings of dimension $H = 640$. Each nucleotide is tokenized individually, producing a hidden representation matrix $X in R^(L * H)$ for sequence length $L$. The second model is `biRNA-BERT` @tahmid2025birnabert, a `BERT` encoder with H = 768, trained with both nucleotide and BPE tokens; we use one token per nucleotide. In the project it was used as a second backbone to test whether the results depend on the language model. If the limit were `RNA-FM`, a different model should improve the classifiers.
+
+In both cases, the embeddings are extracted from the last layer of the models, and the resulting vectors are pooled with mean and max *pooling strategy*. The resulting vectors are concatenated to form a single vector ($4*H$ dim) for each RNA pair:
 $
   v(a,b) = ["mean"(a), "max"(a), "mean"(b), "max"(b)]
 $
+Mean pooling summarises the overall composition of the sequence, while max pooling keeps the strongest local signals, such as a motif present anywhere in the sequence. Both discard *where* a signal is, the classifier cannot see which regions of the two RNAs could pair.
+
+By computing the cosine similarity between two random sequences, we find out that the pooled embeddings are strongly *anisotropic*. The mean cosine similarity is $0.962, sigma=±0.026$ for `RNA-FM` and $0.987, sigma =±0.006$ for `biRNA-BERT`. This means that all vectors point in almost the same direction, and the differences between RNAs lie in small deviations from a common component. As in the course pipeline, the features are standardised (per dimension) with a scaler fitted on the training rows only, including the four views, and then applied to validation and test. Standardisation removes the common component and puts all dimensions on the same scale.
 
 === Embeddings visualization
 // # TODO: Gallia
