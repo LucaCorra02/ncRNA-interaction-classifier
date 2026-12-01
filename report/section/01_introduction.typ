@@ -10,6 +10,9 @@ Several classes of ncRNAs can be identified based on their structure, length and
 Sistematically identifying which *_lncRNAs_* interacts with specific *_snoRNAs_* is fundamental to understanding the architecture of these regulatory circuits.
 
 == The problem
+Identifying *_lncRNA-snoRNA_* interactions experimentally remains a major bottleneck. Although high-throughput wet-lab techniques can map RNA-RNA interactions directly, they're costly, technically demanding and time-consuming @lu2016rna. Moreover, given the vast number of possible *_lncRNA-snoRNA_* combinations, exhaustively testing every condidate pair in the laboratory is unfeasible.  
+Computational approaches are therefore essential to rapidly screen thousands of candidate pairs and prioritize the most promising ones for experimental validation.  
+In this project, the task is formulated as a binary classification problem: given a pair of RNA molecules (represented through their nucleotide sequences and benchmarked against biological metadata, such as species, RNA type, length and other annotated features), the goal is to predict whether they interact (1) or not (0). Beyond the biological complexity of RNA folding and binding, this setting presents notable machine learning challenges: the lack of proven negative examples and the challenge of predicting interactions for completely new RNAs.
 
 
 == State of art
