@@ -36,7 +36,7 @@ This section describes the dataset used in the project, the data exploration per
 
 The dataset used in the project, contains lncRNA-snoRNA pairs derived from `RNAInter v4` @kang2022rnainter. The original dataset only contains positive pairs (known interactions).
 
-The dataset contains $781$ unique sequences: $482$ lncRNAs (mean length $652 "nt"$) and $299$ snoRNAs (mean length $114 "nt"$), mostly from mouse ($1309$ of the $1516$ positive pairs) and human ($207$). All sequences are at most $1022 "nt"$ long, the input limit of RNA-FM. The distribution of sequence lengths is shown in @fig:seq-lengths
+The number of final unique sequences is $781$: $482$ lncRNAs (mean length $652 "nt"$) and $299$ snoRNAs (mean length $114 "nt"$), mostly from mouse ($1309$ of the $1516$ positive pairs) and human ($207$). All sequences are at most $1022 "nt"$ long, the input limit of RNA-FM. The distribution of sequence lengths is shown in @fig:seq-lengths
 
 #align(center)[
   #figure(
@@ -49,17 +49,19 @@ The dataset contains $781$ unique sequences: $482$ lncRNAs (mean length $652 "nt
 
 === Graph analysis
 
-By using the `networkx`#footnote[https://networkx.org/en/] library, we analyzed the positive pairs as a graph with one node per RNA and one edge per positive pair. The obtained graph is *bipartite* (edges are only between different types of node), with $781$ nodes and $1516$ edges. The analysis have identified $19$ connected components, with the largest containing $79\%$ of the nodes, so the graph is not fully connected.
+By using the `networkx`#footnote[https://networkx.org/en/] library, we analyzed the positive pairs as a graph with one node per RNA and one edge per positive pair. The obtained graph is *bipartite* (edges are only between different types of node), with $781$ nodes and $1516$ edges. The analysis have identified $19$ connected components, with the largest containing $79\%$ of the nodes, so the graph is not fully connected. @fig:node-degree shows the degree distribution of the graph. The mean degree is $3.88$, and the degree distribution has a long tail: there are a few nodes with very high degree (hubs), while most nodes have low degree. @tab:top-hubs summarizes the top $10$ hubs by _degree_, _gene-level degree_, _private partners_, _PageRank (PR)_, and _betweenness (BT)_. The *hubs* ($1.3%$ of the nodes) are very important for the prediction task, since they are more likely to be involved in interactions (touches $30%$ of edges), e.g _Dancr_ is involved in $69$ interactions.
 
-Figure @fig:node-degree shows the degree distribution of the graph. The mean degree is $3.88$, and the degree distribution has a long tail: the ten largest hubs (1.3% of the nodes, e.g. _Dancr_ with 69 partners) touch 30% of the edges, and the hubs found by degree, PageRank and betweenness largely coincide (80--90% of the top 10). Part of this structure comes from the construction of the dataset: one gene-level interaction is expanded to the pairs of its transcripts, and collapsing transcripts by gene reduces the graph to 509 nodes and 939 edges. The graph motivates the degree predictor of @eq:degree and the analysis of the 1:10 dataset ().
+#figure(
+  pad(x: -0.8cm, image("/report/img/lncRNA-snoRNA_cytoscape_network.pdf", width: 98%)),
+  caption:[
+    Visiualization of the graph with Cytoscape (Organic Layout). Size of the nodes is proportional to their degree, and the color indicates the RNA type (blue: lncRNA, red: snoRNA)
+  ]
+)<fig:graph-plot>
 
+To better understand the influence of hubs, we firstly apllied two measures of centrality (other than degree): _PageRank_ and _betweenness_. The hubs found by these measures largely coincide with the degree hubs ($80-90%$ of the top $10$). This shows that the hubs are not only highly connected, but also important for the flow of information in the graph. Furthermore, to check whether the hubs reflect biology or artifacts of dataset construction, we performed two checks: *gene collapse* and *exclusive partners*:
+1. *Gene collapse.* In RNAInter, one gene-level interaction is expanded into multiple transcript level pairs. Collapsing transcripts that share the same gene (`symbol`) into a single node, reduces the graph from $781$ to $509$ nodes ($-34.8\%$) and from $1,516$ to $939$ edges ($-38.1\%$). Interestingly, the top `lncRNA` hubs keep almost the same degree, while `snoRNA` hubs lose a large fraction of their connections (_Snora44_ drops from $43$ to $24$). This shows that many partners of `snoRNA` hubs are multiple isoforms of the same `lncRNA` genes.
 
-Because hubs strongly influence negative sampling and model training, we ran two checks to assess whether they reflect true biological hubs or dataset-construction artifacts ():
-
-1. *Transcript-to-gene collapse.* In RNAInter, one gene-level interaction is expanded into multiple transcript-level pairs. Collapsing transcripts that share the same gene `symbol` into a single node (97 genes have more than one transcript) reduces the graph from *781 to 509 nodes* ($-34.8\%$) and from *1,516 to 939 edges* ($-38.1\%$). Interestingly, the top `lncRNA` hubs keep almost the same degree (e.g., _Dancr_ drops only from 69 to 63, and _2410006H16Rik_ stays at 57), while `snoRNA` hubs lose a large fraction of their connections (_Snora44_ drops from 43 to 24, _Snora81_ from 37 to 27, and _Snora74a_ from 28 to 21). This shows that many partners of `snoRNA` hubs are multiple isoforms of the same `lncRNA` genes—and in fact two distinct isoforms of _Dancr_ alone occupy the top two positions in the transcript graph.
-2. *Exclusive (degree-1) partners.* For each hub, we measured the percentage of its neighbors that have degree 1 (leaf nodes connected only to that hub). While `lncRNA` hubs have few exclusive partners (*1.5%–17.9%*), `snoRNA` hubs show *39.3%–62.2%* exclusive partners. This creates clear star-like clusters in the Cytoscape layout (), a pattern typical of single-RNA targeted experiments further amplified by `lncRNA` isoforms.
-
-
+2. *Exclusive partners.* For each hub, we measured the percentage of its neighbors that have degree $1$ (leaf nodes connected only to that hub). While `lncRNA` hubs have few exclusive partners ($1.5\%-17.9\%$), `snoRNA` hubs show $39.3\%-62.2\%$ exclusive partners. This creates clear star-like clusters in the `Cytoscape`#footnote[https://cytoscape.org/] plot (@fig:graph-plot), a pattern typical of single RNA targeted experiments (further amplified by `lncRNA` isoforms).
 
 #block(breakable: false)[
   #show figure.caption: it => {
@@ -88,18 +90,18 @@ Because hubs strongly influence negative sampling and model training, we ran two
             table.hline(stroke: 0.4pt),
             [Sa7ebb…], [_Dancr_], [lnc], [69], [63], [4.3], [0.016], [0.050],
             [Sa2267…], [_Dancr_], [lnc], [67], [63], [1.5], [0.015], [0.046],
-            [`Sbdaeb…`], [_AY036118_], [lnc], [58], [57], [17.2], [0.016], [0.099],
-            [`S8c3cd…`], [_2410006H16Rik_], [lnc], [57], [57], [8.8], [0.014], [0.140],
-            [`S24d90…`], [_Snhg3_], [lnc], [49], [47], [8.2], [0.012], [0.078],
-            [`S1e4e7…`], [_Snora44_], [sno], [43], [24], [46.5], [0.014], [0.068],
-            [`S52448…`], [_Snora81_], [sno], [37], [27], [62.2], [0.015], [0.054],
-            [`Sec49e…`], [_D830013O20Rik_], [lnc], [28], [27], [3.6], [0.007], [0.019],
-            [`S44fc1…`], [_Snhg7_], [lnc], [28], [27], [17.9], [0.007], [0.024],
-            [`S2bb8d…`], [_Snora74a_], [sno], [28], [21], [39.3], [0.009], [0.038],
+            [Sbdaeb…], [_AY0361..._], [lnc], [58], [57], [17.2], [0.016], [0.099],
+            [S8c3cd…], [_241000..._], [lnc], [57], [57], [8.8], [0.014], [0.140],
+            [S24d90…], [_Snhg3_], [lnc], [49], [47], [8.2], [0.012], [0.078],
+            [S1e4e7…], [_Snora44_], [sno], [43], [24], [46.5], [0.014], [0.068],
+            [S52448…], [_Snora81_], [sno], [37], [27], [62.2], [0.015], [0.054],
+            [Sec49e…], [_D83001..._], [lnc], [28], [27], [3.6], [0.007], [0.019],
+            [S44fc1…], [_Snhg7_], [lnc], [28], [27], [17.9], [0.007], [0.024],
+            [S2bb8d…], [_Snora74a_], [sno], [28], [21], [39.3], [0.009], [0.038],
             table.hline(stroke: 0.8pt),
           )
         },
-        caption: [Top 10 hubs by degree, gene-level degree, private partners (%), PageRank (PR), and betweenness (Betw).],
+        caption: [Top 10 hubs by degree, gene-level deg, private partners, PageRank (PR), and betweenness (Bt).],
       ) <tab:top-hubs>
     ],
     [
@@ -110,20 +112,6 @@ Because hubs strongly influence negative sampling and model training, we ran two
     ],
   )
 ]
-
-
-
-
-
-
-
-
-
-The graph is bipartite (every edge joins a lncRNA and a snoRNA), with 781 nodes, 1516 edges, mean degree 3.88 and 19 connected components; the largest contains 79% of the nodes. The degree distribution has a long tail: the ten largest hubs (1.3% of the nodes, e.g. _Dancr_ with 69 partners) touch 30% of the edges, and the hubs found by degree, PageRank and betweenness largely coincide (80--90% of the top 10). Part of this structure comes from the construction of the dataset: one gene-level interaction is expanded to the pairs of its transcripts, and collapsing transcripts by gene reduces the graph to 509 nodes and 939 edges. The graph motivates the degree predictor of @eq:degree and the analysis of the 1:10 dataset ().
-
-
-We analysed the positive pairs as a graph with one node per RNA and one edge per positive pair (networkx). The graph is bipartite (every edge joins a lncRNA and a snoRNA), with 781 nodes, 1516 edges, mean degree 3.88 and 19 connected components; the largest contains 79% of the nodes. The degree distribution has a long tail: the ten largest hubs (1.3% of the nodes, e.g. _Dancr_ with 69 partners) touch 30% of the edges, and the hubs found by degree, PageRank and betweenness largely coincide (80--90% of the top 10). Part of this structure comes from the construction of the dataset: one gene-level interaction is expanded to the pairs of its transcripts, and collapsing transcripts by gene reduces the graph to 509 nodes and 939 edges. The graph motivates the degree predictor of @eq:degree and the analysis of the 1:10 dataset ().
-
 
 === Data splitting
 
