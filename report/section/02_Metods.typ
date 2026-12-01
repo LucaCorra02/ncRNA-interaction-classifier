@@ -186,10 +186,50 @@ All architectures have the same input and output, in this way they can be compar
   followed by a feed-forward block, residual connections and LayerNorm. With four tokens, the $4 times 4$ attention map of each head includes the attention between the tokens of the two RNAs and the weights change from pair to pair. The four output tokens are concatenated and passed to a two-layer head.\
   The main issue with this architecture is that the attention is computed on the pooled embeddings, so it can learn how to compare $4$ resumed vectors, but it cannot learn a specific set of weights for the features of the two RNAs. The model has $1.2$M parameters.
 
-== Training
+== Training and hyperparameter tuning <sec:training>
+
+All the architectures have been trained with the same procedure and configurations. This allows a fair comparison between the models, since the differences in performance depend only on the architecture and its hyperparameters. Each model is trained with the binary cross-entropy on its logit and the `AdamW` optimiser. The learning rate grows linearly for $4$ warm-up epochs and then follows a cosine decay. After every epoch the model is evaluated on the validation set (original view), and training stops when the *validation AUROC* has not improved for $10$ epochs, never before epoch $20$. The weights of the best epoch are then restored, the model will relay on those weights to make predictions in the inference phase.
 
 
+=== Hyperparameter selection
 
+Every tested hyperparameter configuration is trained with three different seeds $[42, 67, 98]$ to account for the stochasticity of the training procedure. The seeds are used to initialise the weights of the model, and to shuffle the training set before each epoch. The validation and test sets are never shuffled.
 
-=== Hyperparameter tuning
-== Evaluation
+To choose the best configuration of hyperparameters, we rely on the *mean validation AUROC* computed on the validation set across the three seeds. To prevent data leakage, the test set is never used for any choice. Furthermore, due to the small size of the validation set ($304$ pairs), the selected configuration may be the one that suits best the noise of the validation set, rather than the one that generalises best to unseen data. For this reason, we also report the mean test metrics over all the configurations of the search, which involves no selection.
+
+/*Note that, with $304$ validation pairs, the AUROC of a random classifier has a standard deviation of $0.033$: differences between configurations smaller than this are not meaningful*/
+
+=== Search strategy
+
+Three main strategies have been used to search for the best hyperparameters: a greedy search and a random search on the MLP, and a full grid search for comparing the architectures.
+
+*Greedy search on the MLP*: We decide to use a greedy approach instead of a full grid search to try to explore a larger hyperparameter space in a reasonable time ($29$ configurations instead of the $864$ of a full grid). The search focuses on six hyperparameters that control the three possible causes of a low test score: too little or too much *capacity* (underfitting or overfitting), not enough *regularisation* (overfitting) and a poor *optimisation* (bad convergence). The other settings (warm-up, patience, maximum epochs) are kept fixed. Each stage varies two hyperparameters that interact while the other are kept fixed. The next stage starts from the best configuration of the previous layer:
++ *Capacity:* `hidden size` ${128, 256, 512, 1024}$ $times$ `depth` ${1, 2, 4}$. The training set is small (default MLP has $5.8$M parameters), so we try smaller networks to avoid overfitting.
++ *Regularisation:* `dropout` ${0, 0.2, 0.4}$ $times$ `weight decay` ${0, 0.01, 0.1}$. They limit overfitting by switching off random units and penalising large weights.
++ *Optimisation:* `learning rate` ${1, 3, 5, 10} dot 10^(-4)$ $times$ `batch size` ${128, 512}$. They set the size and the noise of each update.
+
+As a check, $5$ configurations were also sampled at random from the full space of hyperparameters.
+
+*Common grid for the architectures:* All models (including the MLP) are also evaluated with a complete brute-force grid search on the hyperparameters. The best configuration have been searched on the same hyperparameter families, with two values each ($2^5 = 32 * 3 "seed" = 96$ runs). This allows a fair comparison between the architectures. \
+`Dropout` ${0, 0.2}$, `learning rate` ${3 dot 10^(-4), 10^(-3)}$ and `weight decay` ${0, 0.01}$ are shared (their values are the best found in the greedy search). The batch size is fixed to $512$, since $128$ gave similar results. Width and depth depend on the architecture (@tab:search). The grid search is performed on the $1:1$ dataset, and the best configuration is then used to train the model on the $1:10$ dataset.
+
+#figure(
+  table(
+    columns: (auto, auto, auto, auto),
+    align: (left, center, center, left),
+    stroke: none,
+    inset: (x: 6pt, y: 4pt),
+    table.hline(stroke: 0.8pt),
+    table.header([*Model*], [*Width*], [*Depth*], [*Why these values*]),
+    table.hline(stroke: 0.4pt),
+    [MLP], [$256, 512$], [$2, 4$], [best sizes of the greedy search],
+    [Residual MLP], [$256, 512$], [$2, 4$], [same as MLP; needs $>= 2$ layers for a skip],
+    [Siamese MLP], [$128, 256$], [$1, 2$], [encoder sees one RNA, half the input],
+    [Pair attention], [$d_"model" = 64, 128$], [$1, 2$], [only $4$ tokens: a small model suffices],
+    table.hline(stroke: 0.8pt),
+  ),
+  caption: [Architecture specific values of the common grid \
+  (width: hidden size or $d_"model"$; depth: layers or encoder layers).],
+) <tab:search>
+
+== Evaluation <sec:evaluation>
