@@ -16,3 +16,6 @@ In this project, the task is formulated as a binary classification problem: give
 
 
 == State of art
+
+=== Biophysical and Thermodynamic approaches
+Historically, computational prediction of RNA-RNA interactions relied on biophysical modeling and secondary-structure thermodynamics. The standard paradigm involves predicting the most stable hybrid duplex formed by two RNA strands by minimizing their hybridization _Minimum Free Energy_ (MFE). More refined models, such ad _RNAup_ @muckstein2006thermodynamics and _IntaRNA_ @busch2008intarna @mann2017intarna, improved predictive accuracy by explicitly accounting for site accessibility. Faster heuristic approximations like _RNAplex_ @tafer2008rnaplex were later introduced to scale these calculations to transcriptome-wide searches. Despite their physical interpretability and solid performance on short bacterial _sRNAs_, Thermodynamic approaches face severe limitations when applied to eukaryotic *_lncRNA-snoRNA_* pairs: their computational complexity grows rapidly with sequence's length, they depend on simplified energy parameters and they can't capture interactions that are mediated by protein complexes or governed by broader cellular context @lai2016comprehensive @graf2020structure.
