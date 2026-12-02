@@ -175,7 +175,7 @@ All architectures have the same input and output, in this way they can be compar
   Our hypothesis is that the MLP fails because of optimisation issues, and the skip connections help the gradient flow through the network.
 
 - *Siamese MLP*: The main idea behind this architecture is to learn a representation of each RNA independently, and then compare them explicitly (not just concatenating the embeddings). The architecture is composed by a *shared encoder* (same weights) $"Linear" -> "LayerNorm" -> "ReLU" -> "Dropout blocks"$ that maps each RNA to $bold(h)_a$ and $bold(h)_b$. Finally, a head receives the concatenation of three terms and returns a single logit:
-  $ z = [h_a + h_b, abs(h_a - h_b), h_a dot h_b] $
+  $ z = [h_a + h_b, abs(h_a - h_b), h_a dot.o h_b] $
 
   where $dot$ is the element-wise product. The model is symmetric by construction, $f(a, b) = f(b, a)$. Sharing the encoder also reduces the parameters.
 
@@ -184,7 +184,7 @@ All architectures have the same input and output, in this way they can be compar
   $ "Attention"(Q, K, V) = "softmax"((Q K^top) / sqrt(d_k)) V $
 
   followed by a feed-forward block, residual connections and LayerNorm. With four tokens, the $4 times 4$ attention map of each head includes the attention between the tokens of the two RNAs and the weights change from pair to pair. The four output tokens are concatenated and passed to a two-layer head.\
-  The main issue with this architecture is that the attention is computed on the pooled embeddings, so it can learn how to compare $4$ resumed vectors, but it cannot learn a specific set of weights for the features of the two RNAs. The model has $1.2$M parameters.
+  The main issue with this architecture is that the attention is computed on the pooled embeddings, so it can learn how to compare $4$ resumed vectors, but it cannot see which regions of the two RNAs could pair. The model has $0.09$M parameters.
 
 == Training and hyperparameter tuning <sec:training>
 
@@ -203,15 +203,15 @@ To choose the best configuration of hyperparameters, we rely on the *mean valida
 
 Three main strategies have been used to search for the best hyperparameters: a greedy search and a random search on the MLP, and a full grid search for comparing the architectures.
 
-*Greedy search on the MLP*: We decide to use a greedy approach instead of a full grid search to try to explore a larger hyperparameter space in a reasonable time ($29$ configurations instead of the $864$ of a full grid). The search focuses on six hyperparameters that control the three possible causes of a low test score: too little or too much *capacity* (underfitting or overfitting), not enough *regularisation* (overfitting) and a poor *optimisation* (bad convergence). The other settings (warm-up, patience, maximum epochs) are kept fixed. Each stage varies two hyperparameters that interact while the other are kept fixed. The next stage starts from the best configuration of the previous layer:
+*Greedy search on the MLP*: We decide to use a greedy approach instead of a full grid search to cover all six hyperparameters in a reasonable time ($29$ configurations instead of the $864$ of a full grid). Each _set_ of hyperparameters control the three possible causes of a low test score: too little or too much *capacity* (underfitting or overfitting), not enough *regularisation* (overfitting) and a poor *optimisation* (bad convergence). The other settings (warm-up, patience, maximum epochs) are kept fixed. Each stage varies two hyperparameters that interact while the other are kept fixed. The next stage starts from the best configuration of the previous layer:
 + *Capacity:* `hidden size` ${128, 256, 512, 1024}$ $times$ `depth` ${1, 2, 4}$. The training set is small (default MLP has $5.8$M parameters), so we try smaller networks to avoid overfitting.
 + *Regularisation:* `dropout` ${0, 0.2, 0.4}$ $times$ `weight decay` ${0, 0.01, 0.1}$. They limit overfitting by switching off random units and penalising large weights.
 + *Optimisation:* `learning rate` ${1, 3, 5, 10} dot 10^(-4)$ $times$ `batch size` ${128, 512}$. They set the size and the noise of each update.
 
 As a check, $5$ configurations were also sampled at random from the full space of hyperparameters.
 
-*Common grid for the architectures:* All models (including the MLP) are also evaluated with a complete brute-force grid search on the hyperparameters. The best configuration have been searched on the same hyperparameter families, with two values each ($2^5 = 32 * 3 "seed" = 96$ runs). This allows a fair comparison between the architectures. \
-`Dropout` ${0, 0.2}$, `learning rate` ${3 dot 10^(-4), 10^(-3)}$ and `weight decay` ${0, 0.01}$ are shared (their values are the best found in the greedy search). The batch size is fixed to $512$, since $128$ gave similar results. Width and depth depend on the architecture (@tab:search). The grid search is performed on the $1:1$ dataset, and the best configuration is then used to train the model on the $1:10$ dataset.
+*Common grid for the architectures:* All models (including the MLP) are also evaluated with a complete brute-force grid search on the hyperparameters. The best configuration have been searched on the same hyperparameter families, with two values each ($2^5 = 32$ configurations $times$ $3$ seeds $= 96$ runs). This allows a fair comparison between the architectures. \
+`Dropout` ${0, 0.2}$, `learning rate` ${3 dot 10^(-4), 10^(-3)}$ and `weight decay` ${0, 0.01}$ are shared (values around the defaults, excluding those that were consistently worse in the greedy search). The batch size is fixed to $512$, since $128$ gave similar results. Width and depth depend on the architecture (@tab:search). The grid search is performed on the $1:1$ dataset, and the best configuration is then used to train the model on the $1:10$ dataset.
 
 #figure(
   table(
