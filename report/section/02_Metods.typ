@@ -229,7 +229,41 @@ As a check, $5$ configurations were also sampled at random from the full space o
     table.hline(stroke: 0.8pt),
   ),
   caption: [Architecture specific values of the common grid \
-  (width: hidden size or $d_"model"$; depth: layers or encoder layers).],
+    (width: hidden size or $d_"model"$; depth: layers or encoder layers).],
 ) <tab:search>
 
 == Evaluation <sec:evaluation>
+
+Each model is evaluated on the test set with the same set of metrics, to allow a fair comparison. The evaluation is performed on the original view of the test set, and on the mean score over the four views.
+
+=== Used metrics
+
+*Ranking Metrics*: First, we evaluate the models with metrics that do not depend on a specific decision threshold. The main metrics are:
+- *Area Under the Precision-Recall Curve (AUPRC)*: evaluates the trade-off between Precision and Recall. It measures the model’s ability to correctly identify positive interactions (Recall) while minimizing false alarms (Precision).
+- *Area Under the Receiver Operating Characteristic Curve (AUROC)*: evaluates the trade-off between True Positive Rate (TPR) and False Positive Rate (FPR). It measures the model’s ability to distinguish between positive and negative interactions across different thresholds.
+
+Each of these metrics is computed for each seed and then averaged to obtain a final score. The random baseline for AUROC is $0.5$, while for AUPRC it is the positive rate of the dataset (e.g., $0.5$ for $1:1$, $0.100$ for $1:10$).
+
+*Threshold metrics*: In addition to ranking metrics, we also evaluate the models using threshold-based metrics. These metrics require selecting a specific decision threshold to classify interactions as positive or negative. The threshold is chosen based on the validation set by maximizing Youden's index @schisterman2008youden and then applied to the test set:
+$
+  t^* = op("arg max", limits: #true)_t ["TPR"(t) - "FPR"(t)]
+$
+metrics include:
+- *Accuracy*: measures the overall correctness of the model's predictions.
+- *Balanced Accuracy*: accounts for class imbalance by averaging the recall obtained on each class.
+- *Precision*: measures the proportion of true positive predictions among all positive predictions.
+- *Recall*: measures the proportion of true positive predictions among all actual positives (total).
+- *F1 Score*: the harmonic mean of Precision and Recall, providing a single metric that balances both concerns.
+- *Matthews Correlation Coefficient (MCC)*: a balanced measure that takes into account true and false positives and negatives, suitable for imbalanced datasets.
+
+We also report per-view AUROC, interaction level metrics (averaging transcript pair scores so each interaction counts once), and AUROC grouped by how many RNAs in the pair were seen in training (0, 1, or 2). Models are compared against the random baseline, the degree predictor.
+
+To check whether the difference between two models is real or due to the particular test pairs, we use a paired *bootstrap test*. We resample the test pairs with replacement $2000$ times, compute the AUROC of both models on the same resampled pairs, and take the central $95%$ of the differences as a confidence interval. If the interval have divergent signs, the difference is not significant. We use it to compare each architecture with the MLP, and `RNA-FM` with `biRNA-BERT`.
+
+=== Imbalanced dataset evaluation
+
+On the $1:10$ dataset, AUPRC is more informative than AUROC. AUROC checks whether a random positive is ranked above a random negative, and most of the $2464$ test negatives are easy pairs of RNAs with few partners, ranking them low raises the AUROC even without learning the interaction. AUPRC instead looks at the top of the ranking and measures how many of the predicted interactions are real.
+
+We train the _"best"_ $1:1$ model (pair attention) and the baseline MLP on the $1:10$ split using their $1:1$ hyperparameters without retuning. Each model was trained with and without *balanced batches* (one epoch scans all negatives once, so each positive appears about ten times).
+
+Since at a $1:10$ ratio RNAs hub run out of valid negative partners, the degree matching rules break down. To measure this, we compare the degree predictor against the models on both the full $1:10$ test set and on the $548$-pair subset shared with the $1:1$ test set, where degree matching holds and the degree predictor stays near random.
