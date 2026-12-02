@@ -199,7 +199,7 @@ To choose the best configuration of hyperparameters, we rely on the *mean valida
 
 /*Note that, with $304$ validation pairs, the AUROC of a random classifier has a standard deviation of $0.033$: differences between configurations smaller than this are not meaningful*/
 
-=== Search strategy
+=== Search strategy <sec:tuning>
 
 Three main strategies have been used to search for the best hyperparameters: a greedy search and a random search on the MLP, and a full grid search for comparing the architectures.
 
