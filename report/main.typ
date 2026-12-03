@@ -19,5 +19,8 @@
 #include "section/03_Results.typ"
 
 
-// Bibliografia
-#bibliography("refs.bib", title: "References", style: "ieee")
+#block[
+  #set text(size: 9.0pt)
+  #set par(leading: 0.45em, spacing: 0.95em)
+  #bibliography("refs.bib", style: "ieee")
+]
