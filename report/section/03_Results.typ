@@ -14,7 +14,7 @@ We also try to apply a random search, but it does not improve over the greedy on
 @fig:val-test extends this view to all the searched configurations, using also the brute-force grid search on the four architectures. The validation AUROC ranges from $0.57$ to $0.65$, while the test AUROC stays in a cloud between $0.50$ and $0.56$ for every model, with no clear trend. The test AUPRC fluctuates between $0.51$ and $0.55$. In conclusion, the *hyperparameter tuning does not improve the performance* for every compared architecture, and the best hyperparameters are the ones that fit the most the validation set, but they do not generalize to the test set.
 
 #figure(
-  image("/report/img/tested-hyperparam.png", width: 65%),
+  image("../img/tested-hyperparam.png", width: 65%),
   caption: [Validation vs test AUROC (mean of three seeds) for every configuration of the greedy search and of the four architecture grids.],
 ) <fig:val-test>
 
@@ -64,7 +64,7 @@ A paired bootstrap test is performed to check if the difference of the test AURO
 @fig:roc-pr-1:1 shows the ROC and PR curves for the four architectures on the $1:1$ dataset. The curves are computed using the test set on the original views. The ROC curves are close to the diagonal (random classifier), there is no clear difference between the architectures, only the Residual MLP is slightly better. Also the PR curves are close to the baseline. At very low recall, where the models rank the top confidence predictions, the Siamese MLP shows a high precision on this small set, while the other architectures are close to the random baseline.
 
 #figure(
-  image("/report/img/roc-pr-1:1.png", width: 100%),
+  image("../img/roc-pr-1:1.png", width: 100%),
   caption: [
     Comparison of the ROC and PR curves for the four architectures on the $1:1$ dataset. The curves are computed using the test set on the original views. Each curve is the mean of three seeds, and the shaded area is the standard deviation.
   ],
@@ -73,7 +73,7 @@ A paired bootstrap test is performed to check if the difference of the test AURO
 Another possible explanation of the poor performance is the *overfitting* of the models. @fig:training-curves-1:1 shows the training and validation loss curves for the four architectures on the $1:1$ dataset. The curves are computed using the best hyperparameter configuration for each architecture. The image shows clearly that the models overfit quickly, even with the early stopping criterion. The training loss falls below $0.2$, while the validation loss rises from the first epochs and never goes clearly below $ln 2$, the loss of a constant prediction. Since a linear model reaches the same test AUROC, overfitting is a symptom and not the cause. Also the fact that some RNAs molecules are present in both training, validation and test set, help the model to memorize their representation.
 
 #figure(
-  image("/report/img/training-1:1.png", width: 90%),
+  image("../img/training-1:1.png", width: 90%),
   caption: [
     Training and validation loss curves for the four architectures on the $1:1$ dataset. The curves are computed using the best hyperparameter configuration for each architecture for a specific seed.
   ],

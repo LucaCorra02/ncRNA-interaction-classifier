@@ -40,7 +40,7 @@ The number of final unique sequences is $781$: $482$ lncRNAs (mean length $652 "
 
 #align(center)[
   #figure(
-    image("/report/img/data-distribution.png", width: 60%),
+    image("../img/data-distribution.png", width: 60%),
     caption: [
       Distribution of sequence lengths in the dataset
     ],
@@ -71,7 +71,7 @@ The dataset is split into _training_, _validation_ and _test_ sets with a $70\-1
 By using the `networkx`#footnote[https://networkx.org/en/] library, we analyzed the positive pairs as a graph with one node per RNA and one edge per positive pair. The obtained graph is *bipartite* (edges are only between different types of node), with $781$ nodes and $1516$ edges. The analysis have identified $19$ connected components, with the largest containing $79\%$ of the nodes, so the graph is not fully connected. @fig:node-degree shows the degree distribution of the graph. The mean degree is $3.88$, and the degree distribution has a long tail: there are a few nodes with very high degree (hubs), while most nodes have low degree. @tab:top-hubs summarizes the top $10$ hubs by _degree_, _gene-level degree_, _private partners_, _PageRank (PR)_, and _betweenness (BT)_. The *hubs* ($1.3%$ of the nodes) are very important for the prediction task, since they are more likely to be involved in interactions (touches $30%$ of edges), e.g _Dancr_ is involved in $69$ interactions.
 
 #figure(
-  pad(x: -0.8cm, image("/report/img/lncRNA-snoRNA_cytoscape_network.pdf", width: 98%)),
+  pad(x: -0.8cm, image("../img/lncRNA-snoRNA_cytoscape_network.pdf", width: 98%)),
   caption: [
     Visiualization of the graph with Cytoscape (Organic Layout). Size of the nodes is proportional to their degree, and the color indicates the RNA type (red: lncRNA, blue: snoRNA)
   ],
@@ -123,7 +123,7 @@ To better understand the influence of hubs, we first applied two measures of cen
     ],
     [
       #figure(
-        image("/report/img/node-degree.png", width: 100%),
+        image("../img/node-degree.png", width: 100%),
         caption: [Degree distribution of the interaction graph.],
       ) <fig:node-degree>
     ],
