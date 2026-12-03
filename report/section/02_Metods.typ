@@ -73,7 +73,7 @@ By using the `networkx`#footnote[https://networkx.org/en/] library, we analyzed 
 #figure(
   pad(x: -0.8cm, image("/report/img/lncRNA-snoRNA_cytoscape_network.pdf", width: 98%)),
   caption: [
-    Visiualization of the graph with Cytoscape (Organic Layout). Size of the nodes is proportional to their degree, and the color indicates the RNA type (blue: lncRNA, red: snoRNA)
+    Visiualization of the graph with Cytoscape (Organic Layout). Size of the nodes is proportional to their degree, and the color indicates the RNA type (red: lncRNA, blue: snoRNA)
   ],
 )<fig:graph-plot>
 
