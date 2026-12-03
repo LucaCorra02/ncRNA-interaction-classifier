@@ -75,6 +75,6 @@ Another possible explanation of the poor performance is the *overfitting* of the
 #figure(
   image("../img/training-1:1.png", width: 90%),
   caption: [
-    Training and validation loss curves for the four architectures on the $1:1$ dataset. The curves are computed using the best hyperparameter configuration for each architecture for a specific seed.
+    Training and validation loss curves for default MLP and Pair attention on $1:1$ dataset. The curves are computed using the best hyperparameter configuration for each architecture for a specific seed.
   ],
 )<fig:training-curves-1:1>
