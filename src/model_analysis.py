@@ -129,7 +129,7 @@ class ModelAnalysis:
         y = pdata.arrays("test")[1] # get the labels of the test set
         grid = np.linspace(0, 1, 101) # 100 points same distance in the interval [0, 1] to read the curves value
 
-        fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+        fig, axes = plt.subplots(1, 2, figsize=(13, 5))
 
         for name, model_cls in models.items(): # for each model
             tprs, precs, aurocs, auprcs = [], [], [], [] # metric value for each seed
@@ -159,8 +159,8 @@ class ModelAnalysis:
         axes[0].set_ylabel("True Positive Rate", fontsize=13)
         axes[1].set_xlabel("Recall", fontsize=13)
         axes[1].set_ylabel("Precision", fontsize=13)
-        axes[0].legend(fontsize=11, loc="lower right")
-        axes[1].legend(fontsize=11, loc="upper right")
+        axes[0].legend(fontsize=10, loc="lower right")
+        axes[1].legend(fontsize=10, loc="upper right")
         for ax in axes: ax.grid(True)
 
         fig.suptitle(f"chosen configuration of each model, test set ({view}), mean +- std over seeds")
