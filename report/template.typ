@@ -23,7 +23,7 @@
 ) = {
   set page(
     paper: "a4",
-    margin: (x: 2.5cm, y: 2.5cm),
+    margin: (x: 2cm, y: 2cm),
     numbering: "1",
     number-align: center,
     header: context {
@@ -40,7 +40,7 @@
 
   set text(
     font: ("New Computer Modern", "Latin Modern Roman"),
-    size: 10.5pt,
+    size: 10pt,
     lang: "en",
   )
   show math.equation: set text(font: "New Computer Modern Math")
@@ -86,6 +86,7 @@
 
   v(10pt)
 
+  /*
   if abstract != none {
     pad(x: 1.2cm)[
       #set text(size: 9.5pt)
@@ -94,7 +95,7 @@
       #abstract
     ]
     v(8pt)
-  }
+  }*/
 
   line(length: 100%, stroke: 0.9pt + luma(180))
   v(6pt)
