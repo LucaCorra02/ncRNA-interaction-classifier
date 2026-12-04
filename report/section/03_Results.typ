@@ -14,7 +14,7 @@ We also try to apply a random search, but it does not improve over the greedy on
 
 
 #figure(
-  image("../img/tested-hyperparam.png", width: 65%),
+  image("../img/tested-hyperparam.png", width: 60%),
   caption: [Validation vs test AUROC (mean of three seeds) for every configuration of the greedy search and of the four architecture grids.],
 ) <fig:val-test>
 
@@ -125,3 +125,67 @@ In this section we analyze the effect of data augmentation in training and of av
 
 
 *Seen RNAs*: The hypothesis is that a model could memorize the RNAs that appear in many positive training pairs and predict an interaction whithout even looking at the sequence. This phenomenon could happen on test pairs that contain $1$ or $2$ RNAs seen in training. Our dataset, on a total of $548$ test pairs, shows that $337$ pairs have $2$ seen RNAs, $189$ pairs have $1$ seen RNA and only $22$ pairs have $0$ seen RNAs. However, by computing the AUROC on these three groups we can see that it's similar. This may happen because the negative pairs are degree matched, so every RNA appears about as often in negative as in positive pairs, and its identity carries no information about the label.
+
+== biRNA-BERT backbone <sec:res-birna>
+
+Since the hyperparameter tuning and the choice of architecture do not improve the performance, we investigate if a different embedding model can improve the results. After computing the embeddings for each transcript with `biRNA-BERT`, we first measure the *cosine similarity* between the embeddings of two random sequences. The result is that the `biRNA-BERT` embeddings are even more anisotropic than `RNA-FM` ones (mean cosine similarity $0.987$ vs $0.962$).
+
+Then, we retrain each model using the same hyperparameter configuration chosen on `RNA-FM`. @tab:res-birna shows that the change of backbone does not clearly improve or worsen the performance: the MLP and the Siamese MLP improve slightly, the Residual MLP and the Pair attention get worse. The validation AUROC drops for every model ($0.58$--$0.63$, against $0.62$--$0.66$) since no hyperparameter tuning was performed on the new embeddings.\
+The threshold metrics give the same picture as with `RNA-FM`. MCC is close to zero ($-0.009$--$0.069$), precision is between $0.49$ and $0.54$.
+
+#figure(
+  {
+    set text(size: 8.5pt)
+    table(
+      columns: 7,
+      align: (left, center, center, center, center, center, center, center),
+      stroke: none,
+      inset: (x: 4pt, y: 3.5pt),
+      table.hline(stroke: 0.8pt),
+      table.header(
+        table.cell(rowspan: 2)[*Model*],
+        table.cell(colspan: 3)[*Test AUROC*],
+        table.cell(colspan: 3)[*Test AUPRC*],
+        [RNA-FM], [biRNA], [$Delta$], [RNA-FM], [biRNA], [$Delta$],
+      ),
+      table.hline(stroke: 0.4pt),
+      [MLP], [$0.514$], [$0.537$], [$+0.023$], [$0.521$], [$0.530$], [$+0.009$],
+      [Residual MLP], [$0.559$], [$0.511$], [$-0.048$], [$0.555$], [$0.502$], [$-0.053$],
+      [Siamese MLP], [$0.508$], [$0.550$], [$+0.042$], [$0.534$], [$0.554$], [$+0.020$],
+      [Pair attention], [$0.536$], [$0.500$], [$-0.036$], [$0.529$], [$0.494$], [$-0.035$],
+      table.hline(stroke: 0.8pt),
+    )
+  },
+  caption: [Test metrics of the configurations chosen on `RNA-FM`,\ retrained on `biRNA-BERT` embeddings (mean of three seeds).],
+) <tab:res-birna>
+
+*Bootstrap and tuning*: The paired bootstrap compares each model with itself on the two backbones (same configuration, seed and test pairs). Only $4$ of $12$ tests are significant. The only promising model is the Siamese MLP, with two significant seeds out of three ($+0.058$ and $+0.073$). We chose this model and the baseline MLP to perform a hyperparameter tuning (grid search) on `biRNA-BERT` embeddings. @tab:birna-retune compares the two grids. By looking at the mean over all the configurations, biRNA-BERT is slightly worse than RNA-FM for both models, in AUROC and especially in AUPRC. The chosen configurations have a slightly higher AUROC with biRNA-BERT, but this comes from the choice noise.
+
+// TODO: leggibile?
+#figure(
+  table(
+    columns: 9,
+    align: (left, center, center, center, center, center, center, center, center),
+    stroke: none,
+    table.hline(),
+    table.header(
+      table.cell(rowspan: 2)[*Model*],
+      table.cell(colspan: 4)[*Chosen config*],
+      table.cell(colspan: 4)[*All configs (mean)*],
+      table.hline(start: 1, end: 5, stroke: 0.5pt),
+      table.hline(start: 5, end: 9, stroke: 0.5pt),
+      [AUROC \ RNA-FM], [AUROC \ biRNA], [AUPRC \ RNA-FM], [AUPRC \ biRNA],
+      [AUROC \ RNA-FM], [AUROC \ biRNA], [AUPRC \ RNA-FM], [AUPRC \ biRNA],
+    ),
+    table.vline(x: 5, stroke: 0.5pt),
+    table.hline(stroke: 0.5pt),
+    [MLP],         [0.514], [0.528], [0.521], [0.526], [0.528], [0.518], [0.541], [0.517],
+    [Siamese MLP], [0.508], [0.527], [0.534], [0.524], [0.539], [0.533], [0.551], [0.529],
+    table.hline(),
+  ),
+  caption: [Test results after re-tuning on biRNA-BERT.\
+    _Chosen_ is the configuration with the highest mean val AUROC.\ _All configs_ is the mean over the whole grid.],
+) <tab:birna-retune>
+
+
+*Overfitting*: With `biRNA-BERT` the models overfit even faster. For seed $42$ the best epoch is between $3$ and $9$ (against $9$--$34$ with `RNA-FM`), and every model stops at epoch $20$, the minimum allowed by early stopping. At that epoch, the training loss of the MLP is $0.03$ and its validation loss $2.5$, against about $0.2$ and $1.2$ with `RNA-FM`. A possible explanation is the stronger anisotropy of the embeddings, after standardisation the small differences between nearly identical vectors are amplified, which can help memorization.
