@@ -11,16 +11,19 @@ The baseline MLP (dimension: $1024 times 4$) reaches a validation AUROC of $0.58
 Our first attempt is to improve the baseline MLP by tuning its hyperparameters (see @sec:tuning). The chosen hyperparameters deviate from the baseline only in the number of hidden units ($512 times 2$), and in the absence of dropout and weight decay. Greedy search approaches leads to an improvement of the validation AUROC (range: $0.571-0.612$), but the test AUROC of the best configuration drops to $0.520$. Furthermore, across the $29$ configurations, validation and test AUROC are even negatively correlated ($-0.40$), the configurations that are best on validation tend to be worse on test. \
 We also try to apply a random search, but it does not improve over the greedy one (validation AUROC $0.606$). Note that the differences between configurations are smaller than the noise of the validation and test AUROC ($plus.minus 0.033$, $plus.minus 0.025$).
 
-@fig:val-test extends this view to all the searched configurations, using also the brute-force grid search on the four architectures. The validation AUROC ranges from $0.57$ to $0.65$, while the test AUROC stays in a cloud between $0.50$ and $0.56$ for every model, with no clear trend. The test AUPRC fluctuates between $0.51$ and $0.55$. In conclusion, the *hyperparameter tuning does not improve the performance* for every compared architecture, and the best hyperparameters are the ones that fit the most the validation set, but they do not generalize to the test set.
+
 
 #figure(
   image("../img/tested-hyperparam.png", width: 65%),
   caption: [Validation vs test AUROC (mean of three seeds) for every configuration of the greedy search and of the four architecture grids.],
 ) <fig:val-test>
 
+@fig:val-test extends this view to all the searched configurations, using also the brute-force grid search on the four architectures. The validation AUROC ranges from $0.57$ to $0.65$, while the test AUROC stays in a cloud between $0.50$ and $0.56$ for every model, with no clear trend. The test AUPRC fluctuates between $0.51$ and $0.55$. In conclusion, the *hyperparameter tuning does not improve the performance* for every compared architecture, and the best hyperparameters are the ones that fit the most the validation set, but they do not generalize to the test set.
+
+
 == Architectures <sec:res-architectures>
 
-@tab:res-architectures compares the four architectures on the common grid of hyperparameters. According to the table, on mean validation AUROC, the Siamese MLP and the Pair attention are the best architectures ($0.645$, $0.658$), they perform sligtly better than the tuneaved MLP ($0.623$) and significantly better than the default MLP ($0.588$). On test set, the picture changes. The best architecture is the Residual MLP ($0.559$), while the MLP ($0.514$) and the Siamese MLP ($0.508$) are below the default MLP ($0.538$), and the Pair attention is at the same level ($0.536$). Especially, the Residual MLP has the highest test AUROC ($0.559$) with the lowest validation score among the tuned architectures, while the Siamese MLP shows the opposite (highest validation, lowest test). *No clear pattern* emerges from the choice of hyperparameters, and the test AUROC still close to a random classifier ($0.5$).\
+@tab:res-architectures compares the four architectures on the common grid of hyperparameters. According to the table, on mean validation AUROC, the Siamese MLP and the Pair attention are the best architectures ($0.645$, $0.658$), they perform sligtly better than the tuneaved MLP ($0.623$) and significantly better than the default MLP ($0.592$). On test set, the picture changes. The best architecture is the Residual MLP ($0.559$), while the MLP ($0.514$) and the Siamese MLP ($0.508$) are below the default MLP ($0.538$), and the Pair attention is at the same level ($0.536$). Especially, the Residual MLP has the highest test AUROC ($0.559$) with the lowest validation score among the tuned architectures, while the Siamese MLP shows the opposite (highest validation, lowest test). *No clear pattern* emerges from the choice of hyperparameters, and the test AUROC still close to a random classifier ($0.5$).\
 The table also shows the mean AUROC over all the $32$ configurations tested, this metric does not involve any parameters selection, and it is between $0.528$ and $0.539$, the same level as an logistic regression ($0.524$).
 
 #figure(
@@ -43,7 +46,7 @@ The table also shows the mean AUROC over all the $32$ configurations tested, thi
         [*AUROC \ all*],
       ),
       table.hline(stroke: 0.4pt),
-      [MLP (default)], [$5.78$M], [$0.588$], [$0.531 plus.minus 0.022$], [$0.554$], [$0.033$], [$0.539$], [--],
+      [MLP (default)], [$5.78$M], [$0.592$], [$0.538 plus.minus 0.005$], [$0.552$], [$0.035$], [$0.543$], [--],
       [MLP], [$2.10$M], [$0.623$], [$0.514 plus.minus 0.012$], [$0.521$], [$0.001$], [$0.540$], [$0.528$],
       [Residual MLP], [$0.86$M], [$0.615$], [$0.559 plus.minus 0.001$], [$0.555$], [$0.072$], [$0.560$], [$0.534$],
       [Siamese MLP], [$0.23$M], [$0.645$], [$0.508 plus.minus 0.002$], [$0.534$], [$0.012$], [$0.534$], [$0.539$],
@@ -59,18 +62,22 @@ The table also shows the mean AUROC over all the $32$ configurations tested, thi
 
 *Threshold metrics* are computed on the test set using the threshold chosen on validation (Youden index). By analyzing the obtained results, we can re-affirm that the models are closer to a random classifier, infact the MCC is close to zero, which indicates that the models are not able to distinguish between positive and negative samples. We decided to rely on the MCC instead of the F1 score, since is misleading in this case: a model that always predicts the positive class reaches $F_1 = 0.67$, more than any model ($0.48$--$0.63$). We also observe that the two rows of the normalised confusion matrices are almost equal, the prediction does not depend on the true class.
 
-A paired bootstrap test is performed to check if the difference of the test AUROC between each architecture and the tuned MLP is significant. Only $2$ of $9$ comparisons are significant at $95%$: Residual MLP seed $42$ ($"diff": +0.056$, CI $[0.008, 0.106]$) and pair attention seed $67$ ($"diff": +0.071$, CI $[0.025, 0.121]$). No model emerges as significantly better than the baseline.
-
-@fig:roc-pr-1:1 shows the ROC and PR curves for the four architectures on the $1:1$ dataset. The curves are computed using the test set on the original views. The ROC curves are close to the diagonal (random classifier), there is no clear difference between the architectures, only the Residual MLP is slightly better. Also the PR curves are close to the baseline. At very low recall, where the models rank the top confidence predictions, the Siamese MLP shows a high precision on this small set, while the other architectures are close to the random baseline.
+A paired bootstrap test is performed to check if the difference of the test AUROC between each architecture and the tuned MLP is significant. Only $2$ of $9$ comparisons are significant at $95%$: Residual MLP seed $42$ ($"diff": +0.056$, CI $[0.008, 0.106]$) and pair attention seed $67$ ($"diff": +0.071$, CI $[0.025, 0.121]$). No model emerges as clearly higher than the baseline.
 
 #figure(
-  image("../img/roc-pr-1:1.png", width: 100%),
+  image("../img/roc-pr-1:1.png", width: 90%),
   caption: [
     Comparison of the ROC and PR curves for the four architectures on the $1:1$ dataset. The curves are computed using the test set on the original views. Each curve is the mean of three seeds, and the shaded area is the standard deviation.
   ],
 )<fig:roc-pr-1:1>
 
-Another possible explanation of the poor performance is the *overfitting* of the models. @fig:training-curves-1:1 shows an example of training and validation loss curves for the MLP (default) and the Pair attention, the architectures with the highest and the lowest number of parameters, respectively. We can observe that the Pair attention model reaches a much higher validation loss ($2.3$), but its validation AUROC keeps improving until epoch $34$. The loss grows because the model becomes *overconfident*: since the chosen configuration has no weight decay, model's logits grow large in magnitude and the predictions are close to $0$ or $1$, which leads to a high loss. However, since the AUROC does not rely on the exact value of the predictions it keeps improvin. This is also why early stopping monitors the validation AUROC instead of the loss.
+
+@fig:roc-pr-1:1 shows the ROC and PR curves for the four architectures on the $1:1$ dataset. The curves are computed using the test set on the original views. The ROC curves are close to the diagonal (random classifier), there is no clear difference between the architectures, only the Residual MLP is slightly better. Also the PR curves are close to the baseline. At very low recall, where the models rank the top confidence predictions, the Siamese MLP shows a high precision on this small set, while the other architectures are close to the random baseline.
+
+
+
+Another possible explanation of the poor performance is the *overfitting* of the models. @fig:training-curves-1:1 shows an example of training and validation loss curves for the MLP (default) and the Pair attention, the architectures with the highest and the lowest number of parameters, respectively. Both models overfit regardless of their size (more parameters than training pairs). However, overfitting is a symptom and not the cause, since a logistic regression reaches a similar test AUROC ($0.524$).\
+We can also observe that the Pair attention model reaches a much higher validation loss ($2.3$), but its validation AUROC keeps improving until epoch $34$. The loss grows because the model becomes *overconfident*: since the chosen configuration has no weight decay, model's logits grow large in magnitude and the predictions are close to $0$ or $1$, which leads to a high loss. However, since the AUROC does not rely on the exact value of the predictions it keeps improvin. This is also why early stopping monitors the validation AUROC instead of the loss.
 
 #figure(
   image("../img/training-1:1.png", width: 90%),
@@ -78,3 +85,43 @@ Another possible explanation of the poor performance is the *overfitting* of the
     Training and validation loss curves for default MLP and Pair attention on $1:1$ dataset. The curves are computed using the best hyperparameter configuration for each architecture for a specific seed.
   ],
 )<fig:training-curves-1:1>
+
+== Data augmentation views <sec:res-augmentation>
+
+In this section we analyze the effect of data augmentation in training and of averaging the scores of the four views at test time. We also check if the models are able to memorize the RNAs that appear in many positive training pairs, and if the results depend on the number of isoforms of each interaction.
+
+*Test views*: For each view of a test pair, the model produces a score (also the mean of the four views is computed). Results shows that the differences between the single views differ by up to $0.055$ (Siamese MLP, original vs reversed), since the reversed sequences have different embeddings. Furthermore, this test clearly confirms the simmetry of the Siamese MLP, which gives the same score to a pair and to its swapped version. The mean of the four views is never the worst view, and it improves the original view for the MLP ($0.514 -> 0.540$), the Pair attention ($0.536 -> 0.548$) and the Siamese MLP ($0.508 -> 0.534$), while it leaves the Residual MLP unchanged ($0.559 -> 0.560$).
+
+*Training views*: To better understand the effect of data augmentation in training, we retrained the chosen configuration of each model with $1$, $2$ (original plus swapped, or plus reversed) or $4$ views, and scored each model in both ways (@tab:res-augmentation). Scored on the original view, more training views not show a consistent improvement trend: the best level is $1$ view for the MLP and the Siamese MLP and $4$ views for the other two models. Scored with the mean of the four views, training on four views is the best level for three of the four models. Augmentation in training alone has no consistent effect (it helps two models and hurts the other two), and averaging the views alone never helps, together, they give the best result for three of the four models.
+#figure(
+  {
+    set text(size: 8.5pt)
+    table(
+      columns: 9,
+      align: (left, center, center, center, center, center, center, center, center),
+      stroke: none,
+      inset: (x: 4pt, y: 3.5pt),
+      table.hline(stroke: 0.8pt),
+      table.header(
+        table.cell(rowspan: 2)[*Model*],
+        table.cell(colspan: 2)[*1 view*],
+        table.cell(colspan: 2)[*2 views \(+rev)*],
+        table.cell(colspan: 2)[*2 views (+swap)*],
+        table.cell(colspan: 2)[*4 views*],
+        [Orig.], [Mean], [Orig.], [Mean], [Orig.], [Mean], [Orig.], [Mean],
+      ),
+      table.hline(stroke: 0.4pt),
+      [MLP], [*$0.543$*], [$0.532$], [$0.532$], [$0.523$], [$0.518$], [$0.520$], [$0.514$], [*$0.540$*],
+      [Residual MLP], [$0.532$], [$0.515$], [$0.549$], [$0.542$], [$0.523$], [$0.530$], [*$0.559$*], [*$0.560$*],
+      [Siamese MLP], [*$0.565$*], [$0.539$], [$0.527$], [*$0.542$*], [$0.526$], [$0.521$], [$0.508$], [$0.534$],
+      [Pair attention], [$0.517$], [$0.516$], [*$0.536$*], [$0.533$], [$0.529$], [$0.527$], [*$0.536$*], [*$0.548$*],
+      table.hline(stroke: 0.8pt),
+    )
+  },
+  caption: [Test AUROC of the chosen configurations retrained with $1$, $2$ or $4$ training views, \ scored on the original view (Orig.) or as the mean of the four views (Mean).],
+) <tab:res-augmentation>
+
+*Interaction level*: One RNAInter interaction can give up to $4$ transcript pairs. The $274$ positive test pairs come from $187$ interactions (`interaction_id`), while each negative is a single pair. Averaging the scores of the pairs of each interaction ($187 space ("positive interaction")+ 274 space ("negative pairs") = 461$ interactions) leaves the AUROC almost unchanged: $0.506$--$0.555$ v.s $0.508$--$0.559$ with transcripts. The AUPRC drops from about $0.53$ to $0.42$--$0.45$, but the _random_ level also drops from $0.5$ to $0.406$ ($187 / 461 = 0.406$). In conclusion, the number of isoforms of each interaction does not affect the results.
+
+
+*Seen RNAs*: The hypothesis is that a model could memorize the RNAs that appear in many positive training pairs and predict an interaction whithout even looking at the sequence. This phenomenon could happen on test pairs that contain $1$ or $2$ RNAs seen in training. Our dataset, on a total of $548$ test pairs, shows that $337$ pairs have $2$ seen RNAs, $189$ pairs have $1$ seen RNA and only $22$ pairs have $0$ seen RNAs. However, by computing the AUROC on these three groups we can see that it's similar. This may happen because the negative pairs are degree matched, so every RNA appears about as often in negative as in positive pairs, and its identity carries no information about the label.
