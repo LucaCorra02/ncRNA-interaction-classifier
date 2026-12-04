@@ -189,3 +189,91 @@ The threshold metrics give the same picture as with `RNA-FM`. MCC is close to ze
 
 
 *Overfitting*: With `biRNA-BERT` the models overfit even faster. For seed $42$ the best epoch is between $3$ and $9$ (against $9$--$34$ with `RNA-FM`), and every model stops at epoch $20$, the minimum allowed by early stopping. At that epoch, the training loss of the MLP is $0.03$ and its validation loss $2.5$, against about $0.2$ and $1.2$ with `RNA-FM`. A possible explanation is the stronger anisotropy of the embeddings, after standardisation the small differences between nearly identical vectors are amplified, which can help memorization.
+
+== Unbalanced Dataset ($1:10$) <sec:res-imbalanced>
+
+As described in @sec:data, the $1:10$ dataset is more realistic than the $1:1$. We start by testing if the degree of the RNAs is predictive of the interaction, and then we compare the models with the degree predictor (see more details in @sec:negative-sampling). This predictor reaches a test AUROC of $0.666$ and an AUPRC of $0.277$ (random: $0.100$), against $0.540$ on $1:1$. Our hypothesis for this behavior is that with ten negatives per positive and no repeated pairs, the hubs run out of valid negative partners. For example, a hub with $69$ positive partners (_Dancr_) would need $690$ negatives but gets only $159$. Since the total is fixed to ten negatives per positive, the missing negatives go to the RNAs with few partners. @tab:hubs shows this effect, RNAs with $1$--$2$ partners get $16.4$ negatives per positive. As a result, a pair with a hub is more often positive ($22%$ of positives in the top degree quartile of the test set), and the degree becomes predictive.
+
+#figure(
+  {
+    set text(size: 8.5pt)
+    grid(
+      columns: 2,
+      column-gutter: 1.5em,
+      align: top,
+      table(
+        columns: 3,
+        align: (left, center, center),
+        stroke: none,
+        inset: (x: 4pt, y: 3.5pt),
+        table.hline(stroke: 0.8pt),
+        table.header([*Partners*], [*RNAs*], [*Neg. per pos.*]),
+        table.hline(stroke: 0.4pt),
+        [$1$--$2$],   [$491$], [$16.4$],
+        [$3$--$4$],   [$140$], [$10.4$],
+        [$5$--$10$],  [$86$],  [$9.8$],
+        [$11$--$27$], [$54$],  [$8.3$],
+        [$28$--$69$], [$10$],  [$4.7$],
+        table.hline(stroke: 0.8pt),
+      ),
+      table(
+        columns: 3,
+        align: (left, center, center),
+        stroke: none,
+        inset: (x: 4pt, y: 3.5pt),
+        table.hline(stroke: 0.8pt),
+        table.header([*Degree group*], [*1:1*], [*1:10*]),
+        table.hline(stroke: 0.4pt),
+        [$0$--$5$],  [$0.497$], [$0.076$],
+        [$5$--$15.5$],        [$0.397$], [$0.046$],
+        [$15.5$--$31.25$],        [$0.547$], [$0.051$],
+        [$31.25$--$62$], [$0.547$], [$0.224$],
+        table.hline(stroke: 0.8pt),
+      ),
+    )
+  },
+  kind: table,
+  caption: [ Left: mean number of negatives per positive for the RNAs of each group (target: $10$).\
+    Right: share of positive pairs in each degree quartile of the test set.],
+) <tab:hubs>
+
+Since no model emerge as clearly the best on $1:1$, we choose the Pair attention and the MLP to test on $1:10$ (the baseline and the one with the highest validation AUROC). We also test the effect of balanced batches, which are used to avoid the degree shortcut. @tab:res-imbalanced shows the results of the models on the $1:10$ test set, compared with the degree predictor. The test AUROC rises from about $0.53$ to $0.65$--$0.67$, matching the degree predictor, while the AUPRC stays lower. However, on the $548$ degree matched pairs shared with the $1:1$ test set, the same models drop back to $0.535$--$0.560$, the same level as the degree predictor ($0.540$) and the $1:1$ models. Once the degree bias is removed, the gain disappears, the models learned the degree shortcut by recognizing hub RNAs from their fixed embeddings, rather than the actual interactions.
+
+#figure(
+  {
+    set text(size: 8.5pt)
+    table(
+      columns: 6,
+      align: (left, center, center, center, center, center),
+      stroke: none,
+      inset: (x: 4pt, y: 3.5pt),
+      table.hline(stroke: 0.8pt),
+      table.header(
+        [*Model*], [*Test AUROC*], [*AUROC $-$ degree*], [*Test AUPRC*], [*AUPRC $-$ degree*], [*AUROC on \ 1:1 pairs*],
+      ),
+      table.hline(stroke: 0.4pt),
+      [MLP], [$0.671 plus.minus 0.012$], [$+0.005$], [$0.236 plus.minus 0.021$], [$-0.041$], [$0.546$],
+      [MLP, balanced], [$0.651 plus.minus 0.013$], [$-0.015$], [$0.213 plus.minus 0.020$], [$-0.064$], [$0.543$],
+      [Pair attention], [$0.668 plus.minus 0.011$], [$+0.002$], [$0.265 plus.minus 0.033$], [$-0.012$], [$0.560$],
+      [Pair attention, balanced], [$0.672 plus.minus 0.041$], [$+0.006$], [$0.232 plus.minus 0.056$], [$-0.045$], [$0.535$],
+      table.hline(stroke: 0.4pt),
+      [Degree predictor], [$0.666$], [--], [$0.277$], [--], [$0.540$],
+      [Random], [$0.500$], [--], [$0.100$], [--], [$0.500$],
+      table.hline(stroke: 0.8pt),
+    )
+  },
+  caption: [Models on the $1:10$ test set (mean $plus.minus$ standard deviation over seeds) compared with the degree predictor. Last column: AUROC on the $548$ pairs of the degree-matched $1:1$ test set.],
+) <tab:res-imbalanced>
+
+@fig:roc-1to10 shows how the models rank positive pairs. Precision is high only at very low recall, where hub pairs dominate the top of the ranking, and drops toward the random baseline ($0.10$) past a recall of $0.6$. This explains why AUROC is misleading here: most extra negatives are low degree pairs that models can easily push to the bottom based on RNA identity alone. In contrast, AUPRC focuses on the top of the ranking, where positive and negative hub pairs compete.
+
+#figure(
+  image("/report/img/roc-pr-1:10.png", width: 90%),
+  caption: [ROC (left) and precision-recall (right) curves on the $1:10$ test set, mean $plus.minus$ standard deviation over seeds.],
+) <fig:roc-1to10>
+
+/*
+*Threshold metrics*: With the validation threshold, precision is $0.16$--$0.17$ (random: $0.10$) and recall $0.55$--$0.63$; MCC is $0.14$--$0.17$, and accuracy and balanced accuracy now differ.
+
+*Balanced batches*: Balanced batches change the threshold ($0.24$--$0.50$ against $0.06$--$0.08$) but not the metrics: they rescale the output probabilities without changing the ranking of the pairs, and Youden's threshold moves with the scores. They also reach their best epoch earlier (mean $2.3$ and $4.3$ against $8.0$ and $10.0$): an epoch ends when every negative has been seen once, so each positive is seen about ten times per epoch. Finally, without balanced batches the validation loss drops below the constant predictor ($0.325$) in the first epochs, which never happened on $1:1$: on this dataset there is a signal to learn, but it is the degree.
+*/

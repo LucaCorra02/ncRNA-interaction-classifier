@@ -130,7 +130,7 @@ To better understand the influence of hubs, we first applied two measures of cen
   )
 ]
 
-=== Negative sampling
+=== Negative sampling <sec:negative-sampling>
 
 The `RNAInter v4` dataset contains only positive pairs, so we need to create negative pairs to train a model. We create two datasets: a balanced one with one negative per positive ($1:1$), and an imbalanced one with ten negatives per positive ($1:10$). For each positive pair $(r_i, r_j)$ the *negative pairs are created* by keeping $r_i$ and replacing $r_j$ with a RNA molecule $r^'$ such that: $(r_i, r^')$ is not a known interaction, $r'$ is of the same category and species of $r_j$, $r'$ is not an isoform of the gene of $r_i$; no pair appears twice. The negative pairs are drawn from the same split among the RNAs of the positive pairs, so that RNAs with many partners are drawn more often.
 
