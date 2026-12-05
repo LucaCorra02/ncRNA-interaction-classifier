@@ -6,9 +6,9 @@ All the collected results are reproducible (fixed seed), and for each tested hyp
 
 == Baseline and hyperparameter tuning <sec:res-tuning>
 
-The baseline MLP (dimension: $1024 times 4$) reaches a validation AUROC of $0.588$ and a test AUROC of $0.531 plus.minus 0.024$ over $5$ seeds. The test AUPRC is $0.554 plus.minus 0.030$. This metric is close to a random classifier, infact the `k-mer` baseline as a test AUROC of $0.500$.
+The baseline MLP ($1024 times 4$) reaches a validation AUROC of $0.592$ and a test AUROC of $0.538 plus.minus 0.005$ over three seeds, with a test AUPRC of $0.552$. This is close to a random classifier, a logistic regression on k-mer frequencies reaches a test AUROC of $0.500$.
 
-Our first attempt is to improve the baseline MLP by tuning its hyperparameters (see @sec:tuning). The chosen hyperparameters deviate from the baseline only in the number of hidden units ($512 times 2$), and in the absence of dropout and weight decay. Greedy search approaches leads to an improvement of the validation AUROC (range: $0.571-0.612$), but the test AUROC of the best configuration drops to $0.520$. Furthermore, across the $29$ configurations, validation and test AUROC are even negatively correlated ($-0.40$), the configurations that are best on validation tend to be worse on test. \
+Our first attempt is to improve the baseline MLP by tuning its hyperparameters (see @sec:tuning). The chosen hyperparameters deviate from the baseline only in the size of the network ($512 times 2$ instead of $1024 times 4$) and in the absence of dropout and weight decay. Greedy search approaches leads to an improvement of the validation AUROC (range: $0.571-0.612$), but the test AUROC of the best configuration drops to $0.520$. Furthermore, across the $29$ configurations, validation and test AUROC are even negatively correlated ($-0.40$), the configurations that are best on validation tend to be worse on test. \
 We also try to apply a random search, but it does not improve over the greedy one (validation AUROC $0.606$). Note that the differences between configurations are smaller than the noise of the validation and test AUROC ($plus.minus 0.033$, $plus.minus 0.025$).
 
 
@@ -18,12 +18,12 @@ We also try to apply a random search, but it does not improve over the greedy on
   caption: [Validation vs test AUROC (mean of three seeds) for every configuration of the greedy search and of the four architecture grids.],
 ) <fig:val-test>
 
-@fig:val-test extends this view to all the searched configurations, using also the brute-force grid search on the four architectures. The validation AUROC ranges from $0.57$ to $0.65$, while the test AUROC stays in a cloud between $0.50$ and $0.56$ for every model, with no clear trend. The test AUPRC fluctuates between $0.51$ and $0.55$. In conclusion, the *hyperparameter tuning does not improve the performance* for every compared architecture, and the best hyperparameters are the ones that fit the most the validation set, but they do not generalize to the test set.
+@fig:val-test extends this view to all the searched configurations, using also the brute-force grid search on the four architectures. The validation AUROC ranges from $0.57$ to $0.66$, while the test AUROC stays in a cloud between $0.50$ and $0.56$ for every model, with no clear trend. The test AUPRC fluctuates between $0.51$ and $0.58$. In conclusion, the *hyperparameter tuning does not improve the performance* for every compared architecture, and the best hyperparameters are the ones that fit the most the validation set, but they do not generalize to the test set.
 
 
 == Architectures <sec:res-architectures>
 
-@tab:res-architectures compares the four architectures on the common grid of hyperparameters. According to the table, on mean validation AUROC, the Siamese MLP and the Pair attention are the best architectures ($0.645$, $0.658$), they perform sligtly better than the tuneaved MLP ($0.623$) and significantly better than the default MLP ($0.592$). On test set, the picture changes. The best architecture is the Residual MLP ($0.559$), while the MLP ($0.514$) and the Siamese MLP ($0.508$) are below the default MLP ($0.538$), and the Pair attention is at the same level ($0.536$). Especially, the Residual MLP has the highest test AUROC ($0.559$) with the lowest validation score among the tuned architectures, while the Siamese MLP shows the opposite (highest validation, lowest test). *No clear pattern* emerges from the choice of hyperparameters, and the test AUROC still close to a random classifier ($0.5$).\
+@tab:res-architectures compares the four architectures on the common grid of hyperparameters. According to the table, on mean validation AUROC, the Siamese MLP and the Pair attention are the best architectures ($0.645$, $0.658$), they perform sligtly better than the tuneaved MLP ($0.623$) and clearly better than the default MLP ($0.592$). On test set, the picture changes. The best architecture is the Residual MLP ($0.559$), while the MLP ($0.514$) and the Siamese MLP ($0.508$) are below the default MLP ($0.538$), and the Pair attention is at the same level ($0.536$). Especially, the Residual MLP has the highest test AUROC ($0.559$) with the lowest validation score among the tuned architectures, while the Siamese MLP has the second highest validation AUROC and the lowest test AUROC. *No clear pattern* emerges from the choice of hyperparameters, and the test AUROC still close to a random classifier ($0.5$).\
 The table also shows the mean AUROC over all the $32$ configurations tested, this metric does not involve any parameters selection, and it is between $0.528$ and $0.539$, the same level as an logistic regression ($0.524$).
 
 #figure(
@@ -76,7 +76,7 @@ A paired bootstrap test is performed to check if the difference of the test AURO
 
 
 
-Another possible explanation of the poor performance is the *overfitting* of the models. @fig:training-curves-1:1 shows an example of training and validation loss curves for the MLP (default) and the Pair attention, the architectures with the highest and the lowest number of parameters, respectively. Both models overfit regardless of their size (more parameters than training pairs). However, overfitting is a symptom and not the cause, since a logistic regression reaches a similar test AUROC ($0.524$).\
+We also check whether the models overfit. @fig:training-curves-1:1 shows an example of training and validation loss curves for the MLP (default) and the Pair attention, the architectures with the highest and the lowest number of parameters, respectively. Both models overfit regardless of their size (more parameters than training pairs). However, overfitting is a symptom and not the cause, since a logistic regression reaches a similar test AUROC ($0.524$).\
 We can also observe that the Pair attention model reaches a much higher validation loss ($2.3$), but its validation AUROC keeps improving until epoch $34$. The loss grows because the model becomes *overconfident*: since the chosen configuration has no weight decay, model's logits grow large in magnitude and the predictions are close to $0$ or $1$, which leads to a high loss. However, since the AUROC does not rely on the exact value of the predictions it keeps improvin. This is also why early stopping monitors the validation AUROC instead of the loss.
 
 #figure(
@@ -92,7 +92,7 @@ In this section we analyze the effect of data augmentation in training and of av
 
 *Test views*: For each view of a test pair, the model produces a score (also the mean of the four views is computed). Results shows that the differences between the single views differ by up to $0.055$ (Siamese MLP, original vs reversed), since the reversed sequences have different embeddings. Furthermore, this test clearly confirms the simmetry of the Siamese MLP, which gives the same score to a pair and to its swapped version. The mean of the four views is never the worst view, and it improves the original view for the MLP ($0.514 -> 0.540$), the Pair attention ($0.536 -> 0.548$) and the Siamese MLP ($0.508 -> 0.534$), while it leaves the Residual MLP unchanged ($0.559 -> 0.560$).
 
-*Training views*: To better understand the effect of data augmentation in training, we retrained the chosen configuration of each model with $1$, $2$ (original plus swapped, or plus reversed) or $4$ views, and scored each model in both ways (@tab:res-augmentation). Scored on the original view, more training views not show a consistent improvement trend: the best level is $1$ view for the MLP and the Siamese MLP and $4$ views for the other two models. Scored with the mean of the four views, training on four views is the best level for three of the four models. Augmentation in training alone has no consistent effect (it helps two models and hurts the other two), and averaging the views alone never helps, together, they give the best result for three of the four models.
+*Training views*: To better understand the effect of data augmentation in training, we retrained the chosen configuration of each model with $1$, $2$ (original plus swapped, or plus reversed) or $4$ views, and scored each model in both ways (@tab:res-augmentation). Scored on the original view, more training views not show a consistent improvement trend: the best level is $1$ view for the MLP and the Siamese MLP and $4$ views for the other two models. Scored with the mean of the four views, training on four views is the best level for three of the four models. Augmentation in training alone has no consistent effect (it helps two models and hurts the other two), and averaging the views alone never helps, together, they give the best result for the Residual MLP and the Pair attention, and almost the best for the MLP.
 #figure(
   {
     set text(size: 8.5pt)
@@ -179,7 +179,7 @@ The threshold metrics give the same picture as with `RNA-FM`. MCC is close to ze
     ),
     table.vline(x: 5, stroke: 0.5pt),
     table.hline(stroke: 0.5pt),
-    [MLP],         [0.514], [0.528], [0.521], [0.526], [0.528], [0.518], [0.541], [0.517],
+    [MLP], [0.514], [0.528], [0.521], [0.526], [0.528], [0.518], [0.541], [0.517],
     [Siamese MLP], [0.508], [0.527], [0.534], [0.524], [0.539], [0.533], [0.551], [0.529],
     table.hline(),
   ),
@@ -209,11 +209,11 @@ As described in @sec:data, the $1:10$ dataset is more realistic than the $1:1$. 
         table.hline(stroke: 0.8pt),
         table.header([*Partners*], [*RNAs*], [*Neg. per pos.*]),
         table.hline(stroke: 0.4pt),
-        [$1$--$2$],   [$491$], [$16.4$],
-        [$3$--$4$],   [$140$], [$10.4$],
-        [$5$--$10$],  [$86$],  [$9.8$],
-        [$11$--$27$], [$54$],  [$8.3$],
-        [$28$--$69$], [$10$],  [$4.7$],
+        [$1$--$2$], [$491$], [$16.4$],
+        [$3$--$4$], [$140$], [$10.4$],
+        [$5$--$10$], [$86$], [$9.8$],
+        [$11$--$27$], [$54$], [$8.3$],
+        [$28$--$69$], [$10$], [$4.7$],
         table.hline(stroke: 0.8pt),
       ),
       table(
@@ -224,10 +224,10 @@ As described in @sec:data, the $1:10$ dataset is more realistic than the $1:1$. 
         table.hline(stroke: 0.8pt),
         table.header([*Degree group*], [*1:1*], [*1:10*]),
         table.hline(stroke: 0.4pt),
-        [$0$--$5$],  [$0.497$], [$0.076$],
-        [$5$--$15.5$],        [$0.397$], [$0.046$],
-        [$15.5$--$31.25$],        [$0.547$], [$0.051$],
-        [$31.25$--$62$], [$0.547$], [$0.224$],
+        [$0$--$4$], [$0.497$], [$0.076$],
+        [$4$--$8$], [$0.397$], [$0.046$],
+        [$8$--$15$], [$0.547$], [$0.051$],
+        [$15$--$62$], [$0.547$], [$0.224$],
         table.hline(stroke: 0.8pt),
       ),
     )
@@ -237,7 +237,7 @@ As described in @sec:data, the $1:10$ dataset is more realistic than the $1:1$. 
     Right: share of positive pairs in each degree quartile of the test set.],
 ) <tab:hubs>
 
-Since no model emerge as clearly the best on $1:1$, we choose the Pair attention and the MLP to test on $1:10$ (the baseline and the one with the highest validation AUROC). We also test the effect of balanced batches, which are used to avoid the degree shortcut. @tab:res-imbalanced shows the results of the models on the $1:10$ test set, compared with the degree predictor. The test AUROC rises from about $0.53$ to $0.65$--$0.67$, matching the degree predictor, while the AUPRC stays lower. However, on the $548$ degree matched pairs shared with the $1:1$ test set, the same models drop back to $0.535$--$0.560$, the same level as the degree predictor ($0.540$) and the $1:1$ models. Once the degree bias is removed, the gain disappears, the models learned the degree shortcut by recognizing hub RNAs from their fixed embeddings, rather than the actual interactions.
+Since no model emerge as clearly the best on $1:1$, we choose the MLP and the Pair attention (the tuned baseline and the architecture with the highest validation AUROC). We also test the effect of balanced batches, which contain the same number of positives and negatives. @tab:res-imbalanced shows the results of the models on the $1:10$ test set, compared with the degree predictor. The test AUROC rises from about $0.53$ to $0.65$--$0.67$, matching the degree predictor, while the AUPRC stays lower. However, on the $548$ degree matched pairs shared with the $1:1$ test set, the same models drop back to $0.535$--$0.560$, the same level as the degree predictor ($0.540$) and the $1:1$ models. Once the degree bias is removed, the gain disappears, the models learned the degree shortcut by recognizing hub RNAs from their fixed embeddings, rather than the actual interactions.
 
 #figure(
   {
@@ -249,13 +249,18 @@ Since no model emerge as clearly the best on $1:1$, we choose the Pair attention
       inset: (x: 4pt, y: 3.5pt),
       table.hline(stroke: 0.8pt),
       table.header(
-        [*Model*], [*Test AUROC*], [*AUROC $-$ degree*], [*Test AUPRC*], [*AUPRC $-$ degree*], [*AUROC on \ 1:1 pairs*],
+        [*Model*], [*Test AUROC*], [*AUROC $-$ degree*], [*Test AUPRC*], [*AUPRC $-$ degree*], [*AUROC on \ 1:1 pairs*]
       ),
       table.hline(stroke: 0.4pt),
       [MLP], [$0.671 plus.minus 0.012$], [$+0.005$], [$0.236 plus.minus 0.021$], [$-0.041$], [$0.546$],
       [MLP, balanced], [$0.651 plus.minus 0.013$], [$-0.015$], [$0.213 plus.minus 0.020$], [$-0.064$], [$0.543$],
       [Pair attention], [$0.668 plus.minus 0.011$], [$+0.002$], [$0.265 plus.minus 0.033$], [$-0.012$], [$0.560$],
-      [Pair attention, balanced], [$0.672 plus.minus 0.041$], [$+0.006$], [$0.232 plus.minus 0.056$], [$-0.045$], [$0.535$],
+      [Pair attention, balanced],
+      [$0.672 plus.minus 0.041$],
+      [$+0.006$],
+      [$0.232 plus.minus 0.056$],
+      [$-0.045$],
+      [$0.535$],
       table.hline(stroke: 0.4pt),
       [Degree predictor], [$0.666$], [--], [$0.277$], [--], [$0.540$],
       [Random], [$0.500$], [--], [$0.100$], [--], [$0.500$],
@@ -272,8 +277,8 @@ Since no model emerge as clearly the best on $1:1$, we choose the Pair attention
   caption: [ROC (left) and precision-recall (right) curves on the $1:10$ test set, mean $plus.minus$ standard deviation over seeds.],
 ) <fig:roc-1to10>
 
-/*
-*Threshold metrics*: With the validation threshold, precision is $0.16$--$0.17$ (random: $0.10$) and recall $0.55$--$0.63$; MCC is $0.14$--$0.17$, and accuracy and balanced accuracy now differ.
 
-*Balanced batches*: Balanced batches change the threshold ($0.24$--$0.50$ against $0.06$--$0.08$) but not the metrics: they rescale the output probabilities without changing the ranking of the pairs, and Youden's threshold moves with the scores. They also reach their best epoch earlier (mean $2.3$ and $4.3$ against $8.0$ and $10.0$): an epoch ends when every negative has been seen once, so each positive is seen about ten times per epoch. Finally, without balanced batches the validation loss drops below the constant predictor ($0.325$) in the first epochs, which never happened on $1:1$: on this dataset there is a signal to learn, but it is the degree.
-*/
+*Threshold metrics*: On the original test view, the validation threshold yields a precision of $0.16$--$0.17$ (random: $0.10$), a recall of $0.55$--$0.63$, and an MCC of $0.14$--$0.17$. Unlike on $1:1$, accuracy ($0.63$--$0.69$) and balanced accuracy ($0.61$--$0.63$) generally diverge because accuracy is dominated by the $90%$ negative class.
+
+*Balanced batches*: Balanced batches shift the optimal threshold ($0.24$--$0.50$ v.s $0.06$--$0.08$) without improving the test metrics. This happens because with balanced batches the model sees $50%$ positives instead of $9%$, so all its output probabilities are higher. \
+Another effect of balanced batches is that models reach their best epoch earlier (mean $2.3$ and $4.3$ v.s $8.0$ and $10.0$ for Pair attention and MLP, respectively). An epoch ends when every negative has been seen once, so each positive is seen multiple times.
