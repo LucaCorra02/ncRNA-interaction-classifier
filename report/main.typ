@@ -20,7 +20,7 @@
 
 
 #block[
-  #set text(size: 9.0pt)
+  #set text(size: 8.5pt)
   #set par(leading: 0.45em, spacing: 0.95em)
   #bibliography("refs.bib", style: "ieee")
 ]
