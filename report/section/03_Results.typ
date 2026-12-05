@@ -1,23 +1,8 @@
 = Results <sec:results>
 
-This section presents the results of our experiments. We first show that the baseline MLP is not able to learn from the frozen embeddings, and that hyperparameter tuning does not improve its performance. Then we show that more complex architectures do not improve over the baseline, and that the choice of embedding model does not change the result.
+This section presents the results of our experiments. We first show that the MLP with its grid configuration, is not able to learn from the frozen embeddings, and that hyperparameter tuning does not improve its performance. Then we show that more complex architectures do not improve over the baseline, and that the choice of embedding model does not change the result.
 
 All the collected results are reproducible (fixed seed), and for each tested hyperparameter configuration the corrisponding metrics have been saved on a `CSV` file (available on the repository). Also for the best hyperparameter configuration of each architecture, we saved the predictions score on the test set, so that they can be used to compute any metric of interest.
-
-== Classifier latent space <sec:res-latent>
-
-To conclude the analysis of the latent space learned by our models (@sec:embeddings-visualization), we investigate the representations learned by the supervised classifiers. We extract the final hidden layer of the MLP and Siamese MLP, and compute pairwise cosine distances between all test pairs. The resulting distributions are compared to those obtained from the raw `RNA-FM` embeddings (@fig:hist-cosine). Contrary to the raw embeddings, interacting (positive) and non-interacting (negative) pairs do not form clearly separated clusters. This overlap is also evident in the 2D projections of the latent space. The similar behavior of _Base-MLP_ and _Siamese-MLP_ confirms that the main bottleneck does not lie in the architecture of the final classifier, but rather in the inherent difficulty of distinguishing specific interactions from frozen embeddings once trivial shortcuts have been eliminated through degree matching. This specific hypothesis will be analyzed later in this chapter.
-
-#figure(
-  grid(
-    columns: (1.3fr, 1.3fr),
-    column-gutter: 0pt,
-    align: center + horizon,
-    image("../img/hist-MLP-Base.png", width: 85%),
-    image("../img/hist-MLP-Siamese.png", width: 85%),
-  ),
-  caption: [Histograms of embeddings of second to last layer in _Base-MLP_ and _Siamese-MLP_.]
-) <fig:confronto2>
 
 
 == Baseline and hyperparameter tuning <sec:res-tuning>
@@ -102,6 +87,23 @@ We can also observe that the Pair attention model reaches a much higher validati
     Training and validation loss curves for default MLP and Pair attention on $1:1$ dataset. The curves are computed using the best hyperparameter configuration for each architecture for a specific seed.
   ],
 )<fig:training-curves-1:1>
+
+== Classifier latent space <sec:res-latent>
+
+To conclude the analysis of the latent space learned by our models (@sec:embeddings-visualization), we investigate the representations learned by the supervised classifiers. We extract the final hidden layer of the MLP and Siamese MLP, and compute pairwise cosine distances between all test pairs. The resulting distributions are compared to those obtained from the raw `RNA-FM` embeddings (@fig:hist-cosine). Contrary to the raw embeddings, interacting (positive) and non-interacting (negative) pairs do not form clearly separated clusters. This overlap is also evident in the 2D projections of the latent space. The similar behavior of _Base-MLP_ and _Siamese-MLP_ confirms that the main bottleneck does not lie in the architecture of the final classifier, but rather in the inherent difficulty of distinguishing specific interactions from frozen embeddings once trivial shortcuts have been eliminated through degree matching. This specific hypothesis will be analyzed later in this chapter.
+
+#figure(
+  grid(
+    columns: (1.3fr, 1.3fr),
+    column-gutter: 0pt,
+    align: center + horizon,
+    image("../img/hist-MLP-Base.png", width: 85%),
+    image("../img/hist-MLP-Siamese.png", width: 85%),
+  ),
+  caption: [Histograms of embeddings of second to last layer in _Base-MLP_ and _Siamese-MLP_.]
+) <fig:confronto2>
+
+
 
 == Data augmentation views <sec:res-augmentation>
 

@@ -15,6 +15,12 @@
 
 = Methods <sec:methods>
 
+This section describes the pipeline used to address the interaction prediction problem. Starting from the provided dataset, already split and with sampled negatives, we explore the data and its interaction graph (@sec:data). Each RNA is represented by frozen embeddings from `RNA-FM` @chen2022interpretable and `biRNA-BERT` @tahmid2025birnabert, pooled into a fixed-length vector and visualised in 2D with PCA, UMAP and t-SNE (@sec:embeddings). We then train four architectures with three seeds each (@sec:architectures), choose their hyperparameters on validation with a greedy, a random and a grid search (@sec:training), and evaluate the chosen configurations on the test set of the $1:1$ and $1:10$ datasets against a random baseline, a degree predictor and two logistic regressions (@sec:evaluation).
+
+The entire pipeline can be executed using `Google Colab` #footnote[https://colab.research.google.com/]. All the experiments results have been obtained using a `NVIDIA` T4 GPU provided by Colab. Note that no usage limits have been exceeded during the experiments. Furthermore, for data exploration and graph analysis, the CPU version of the notebooks has been used.
+
+
+/*
 This section describes the pipeline used to try to solve the interaction prediction problem. The pipeline involves five primary stages:
 1. _Data and preprocessing_: starting from assigned datasets, we perform a data exploration to get some insights. After that we split the data into training, validation and test sets, and we perform a negative sampling to create a balanced dataset (also an unbalanced version has been created). Finally, we augment the training set with other views of the data. Also a graph analysis is performed to understand the structure of the data.
 
@@ -24,9 +30,9 @@ This section describes the pipeline used to try to solve the interaction predict
 
 4. _Training_: we train four different architectures on the training set, using early stopping and three different seeds for each configuration. The hyperparameters of the models are tuned using a grid search ($2^5$ config) approach. The best model is selected based on the validation set performance.
 
-5. _Evaluation_: the chosen configuration of each model is evaluated on the test set with AUROC and AUPRC, and with accuracy, balanced accuracy, precision, recall, F1 and MCC at a threshold chosen on validation. Models are compared with a random baseline, a degree-only predictor and a logistic regression.
+5. _Evaluation_: the chosen configuration of each model is evaluated on the test set with AUROC and AUPRC, and with accuracy, balanced accuracy, precision, recall, F1 and MCC at a threshold chosen on validation. Models are compared with a random baseline, a degree-only predictor and a logistic regression.*/
 
-The entire pipeline can be executed using `Google Colab` #footnote[https://colab.research.google.com/]. All the experiments results have been obtained using a `NVIDIA` T4 GPU provided by Colab. Note that no usage limits have been exceeded during the experiments. Furthermore, for data exploration and graph analysis, the CPU version of the notebooks has been used.
+
 
 == Data and preprocessing <sec:data>
 
@@ -49,7 +55,7 @@ The number of final unique sequences is $781$: $482$ lncRNAs (mean length $652 "
 
 === Data splitting
 
-The dataset is split into _training_, _validation_ and _test_ sets with a $70\-10\-20$ ratio. @tab:splits reports the number of pairs in each split for both the balanced and imbalanced datasets. The split is performed based on RNAInter interactions (like splitting on the edges). This ensures that each individual interaction appears only once across the sets. However, a single molecule may be involved in multiple interactions, especially if it acts as a hub. Since the split is not based on molecules (nodes), it is possible for the entities involved in a given interaction to have already been encountered by the model. Infact, if we consider the $548$ pairs in the test set, $61%$ of them have both RNAs seen in training, $34%$ one, and $4%$ ($22$ pairs) none. The test set measures the prediction of new interactions mostly between known RNAs.
+The provided dataset is already split into _training_, _validation_ and _test_ sets with a $70\-10\-20$ ratio. @tab:splits reports the number of pairs in each split for both the balanced and imbalanced datasets. The split is performed based on RNAInter interactions (like splitting on the edges). This ensures that each individual interaction appears only once across the sets. However, a single molecule may be involved in multiple interactions, especially if it acts as a hub. Since the split is not based on molecules (nodes), it is possible for the entities involved in a given interaction to have already been encountered by the model. Infact, if we consider the $548$ pairs in the test set, $61%$ of them have both RNAs seen in training, $34%$ one, and $4%$ ($22$ pairs) none. The test set measures the prediction of new interactions mostly between known RNAs.
 
 #figure(
   table(
@@ -67,7 +73,8 @@ The dataset is split into _training_, _validation_ and _test_ sets with a $70\-1
 ) <tab:splits>
 
 === Graph analysis
-#h(0.1cm)
+
+By using the `networkx`#footnote[https://networkx.org/en/] library, we analyzed the positive pairs as a graph with one node per RNA and one edge per positive pair. The obtained graph is *bipartite* (edges are only between different types of node), with $781$ nodes and $1516$ edges. The analysis have identified $19$ connected components, with the largest containing $79\%$ of the nodes, so the graph is not fully connected. @fig:node-degree shows the degree distribution of the graph. The mean degree is $3.88$, and the degree distribution has a long tail: there are a few nodes with very high degree (hubs), while most nodes have low degree. @tab:top-hubs summarizes the top $10$ hubs by _degree_, _gene-level degree_, _private partners_, _PageRank (PR)_, and _betweenness (BT)_. The *hubs* ($1.3%$ of the nodes) are very important for the prediction task, since they are more likely to be involved in interactions (touches $30%$ of edges), e.g _Dancr_ is involved in $69$ interactions.
 
 #block(breakable: false)[
   #show figure.caption: it => {
@@ -117,25 +124,23 @@ The dataset is split into _training_, _validation_ and _test_ sets with a $70\-1
   )
 ]
 
-By using the `networkx`#footnote[https://networkx.org/en/] library, we analyzed the positive pairs as a graph with one node per RNA and one edge per positive pair. The obtained graph is *bipartite* (edges are only between different types of node), with $781$ nodes and $1516$ edges. The analysis have identified $19$ connected components, with the largest containing $79\%$ of the nodes, so the graph is not fully connected. @fig:node-degree shows the degree distribution of the graph. The mean degree is $3.88$, and the degree distribution has a long tail: there are a few nodes with very high degree (hubs), while most nodes have low degree. @tab:top-hubs summarizes the top $10$ hubs by _degree_, _gene-level degree_, _private partners_, _PageRank (PR)_, and _betweenness (BT)_. The *hubs* ($1.3%$ of the nodes) are very important for the prediction task, since they are more likely to be involved in interactions (touches $30%$ of edges), e.g _Dancr_ is involved in $69$ interactions.
-
-#figure(
-  pad(x: -0.8cm, image("../img/lncRNA-snoRNA_cytoscape_network.pdf", width: 85%)),
-  caption: [
-    Visiualization of the graph with Cytoscape (Organic Layout). Size of the nodes is proportional to their degree, and the color indicates the RNA type (red: lncRNA, blue: snoRNA)
-  ],
-)<fig:graph-plot>
-
 To better understand the influence of hubs, we first applied two measures of centrality (other than degree): _PageRank_ and _betweenness_. The hubs found by these measures largely coincide with the degree hubs ($80\-90%$ of the top $10$). This shows that the hubs are not only highly connected, but they also act as bridges between different parts of the graph. Furthermore, to check whether the hubs reflect biology or artifacts of dataset construction, we performed two checks: *gene collapse* and *exclusive partners*:
 1. *Gene collapse*: In RNAInter, one gene-level interaction is expanded into multiple transcript level pairs. Collapsing transcripts that share the same gene (`symbol`) into a single node, reduces the graph from $781$ to $509$ nodes ($-34.8\%$) and from $1516$ to $939$ edges ($-38.1\%$). Interestingly, the top `lncRNA` hubs keep almost the same degree, while `snoRNA` hubs lose a large fraction of their connections (_Snora44_ drops from $43$ to $24$). This shows that many partners of `snoRNA` hubs are multiple isoforms of the same `lncRNA` genes.
 
 2. *Exclusive partners*: For each hub, we measured the percentage of its neighbors that have degree $1$ (leaf nodes connected only to that hub). While `lncRNA` hubs have few exclusive partners ($1.5\%-17.9\%$), `snoRNA` hubs show $39.3\%\-62.2\%$ exclusive partners. This creates clear star-like clusters in the `Cytoscape`#footnote[https://cytoscape.org/] plot (@fig:graph-plot), a pattern typical of single RNA targeted experiments (further amplified by `lncRNA` isoforms).
 
 
+#figure(
+  pad(x: -0.8cm, image("../img/lncRNA-snoRNA_cytoscape_network.pdf", width: 80%)),
+  caption: [
+    Visiualization of the graph with Cytoscape (Organic Layout). Size of the nodes is proportional to their degree, and the color indicates the RNA type (red: lncRNA, blue: snoRNA)
+  ],
+)<fig:graph-plot>
+
 
 === Negative sampling <sec:negative-sampling>
 
-The `RNAInter v4` dataset contains only positive pairs, so we need to create negative pairs to train a model. We create two datasets: a balanced one with one negative per positive ($1:1$), and an imbalanced one with ten negatives per positive ($1:10$). For each positive pair $(r_i, r_j)$ the *negative pairs are created* by keeping $r_i$ and replacing $r_j$ with a RNA molecule $r^'$ such that: $(r_i, r^')$ is not a known interaction, $r'$ is of the same category and species of $r_j$, $r'$ is not an isoform of the gene of $r_i$; no pair appears twice. The negative pairs are drawn from the same split among the RNAs of the positive pairs, so that RNAs with many partners are drawn more often.
+The `RNAInter v4` dataset contains only positive pairs, so we need to create negative pairs to train a model. The course provides two datasets: a balanced one with one negative per positive ($1:1$), and an imbalanced one with ten negatives per positive ($1:10$). For each positive pair $(r_i, r_j)$ the *negative pairs are created* by keeping $r_i$ and replacing $r_j$ with a RNA molecule $r^'$ such that: $(r_i, r^')$ is not a known interaction, $r'$ is of the same category and species of $r_j$, $r'$ is not an isoform of the gene of $r_i$; no pair appears twice. The negative pairs are drawn from the same split among the RNAs of the positive pairs, so that RNAs with many partners are drawn more often.
 
 The aim of this construction is to have a *degree matching* between positives and negatives. In this way a model cannot learn to predict interactions based on the degree of the RNAs, but must learn to recognize the features of interacting pairs. To measure this shortcut, we define a *degree predictor*, which ignores the sequences and scores a pair with the sum of the training degrees of its two RNAs ($d(r)$):
 $ s(r_i, r_j) = d(r_i) + d(r_j) $
@@ -147,7 +152,7 @@ Each training pair $(r_i,r_j)$ is presented in four *views*:
 $
   (r_i, r_j), (r_j, r_i), (r_i^(-1), r_j^(-1)), (r_j^(-1), r_i^(-1))
 $
-where $r^(-1)$ is the sequence read from $3'$ to $5'$ (sequence read in reverse). This agumentation aim to increase the size of the training set and to encourage the model to be invariant to the order of the sequences and to the direction of the sequences. Reversing both sequences keeps their relative alignment and local motifs while producing a different embedding (thanks to positional encoding). The training set grows from $2180$ to $8720$ rows.
+where $r^(-1)$ is the sequence read from $3'$ to $5'$ (sequence read in reverse). This agumentation aim to increase the size of the training set and to encourage the model to be invariant to the order of the sequences and to the direction of the sequences. Reversing both sequences preserves the base complementarity between them, but the reversed sequence is not a natural RNA, so RNA-FM gives it a different embedding. The training set grows from $2180$ to $8720$ rows.
 
 Note that Validation, early stopping and model selection use the original view only. On the test set we report the original view and the mean score over the four views (regardless of the number of views used in training).
 
@@ -165,7 +170,7 @@ By computing the cosine similarity between two random sequences, we find out tha
 
 === Embeddings visualization <sec:embeddings-visualization>
 
-Projecting frozen embeddings into a 2D space using `PCA` (linear), `UMAP` and `t-SNE` (non-linear) serves as a diagnostic check before training: it makes it possible to assess whether the categories (lncRNA and snoRNA) naturally separate and whether any substructures or *artifacts* emerge. @fig:confronto, shows this comparison for `RNA-FM` embeddings. Furthermore, the parallel use of two different embedding models, makes it possible to evaluate the impact of different architectures, distinguishing the intrinsic properties of the data from those specific to each model.
+Projecting frozen embeddings into a 2D space using `PCA` (linear), `UMAP` and `t-SNE` (non-linear) serves as a diagnostic check before training: it makes it possible to assess whether the categories (lncRNA and snoRNA) naturally separate and whether any substructures or *artifacts* emerge. @fig:confronto, shows this comparison for `RNA-FM` embeddings. Furthermore, the parallel use of two different embedding models, makes it possible to evaluate the impact of different embedding models, distinguishing the intrinsic properties of the data from those specific to each model.
 
 #figure(
   grid(
@@ -179,7 +184,7 @@ Projecting frozen embeddings into a 2D space using `PCA` (linear), `UMAP` and `t
   caption: [Comparison between 2D plots of PCA, UMAP and t-SNE of RNA-FM pooled embeddings colored by RNA category.],
 ) <fig:confronto>
 
-All three projections show a clear separation between the two categories, with minimal overlap and internal subclusters that are consistent across `UMAP` and `t-SNE`. This result is in line with the findings of Tahmid et al. @tahmid2025birnabert, although the separation is even more pronounced in the present case due to the presence of only two classes and sequences of $<= 1022$ _nt_. Furthermore, two detect if the 2D projections have introduced artifacts, we compare the cosine distances between pairs of embeddings in the original latent space, wich confirms the presence of a structural separation between the two categories. @fig:hist-cosine confirms the anisotropy of the embeddings.
+All three projections show a clear separation between the two categories, with minimal overlap and internal subclusters that are consistent across `UMAP` and `t-SNE`. This result is in line with the findings of Tahmid et al. @tahmid2025birnabert, although the separation is even more pronounced in the present case due to the presence of only two classes and sequences of $<= 1022$ _nt_. Furthermore, two detect if the 2D projections have introduced artifacts, we compare the cosine distances between pairs of embeddings in the original latent space, wich confirms the presence of a structural separation between the two categories. @fig:hist-cosine show also the anisotropy of the embeddings.
 
 #align(center)[
   #figure(
@@ -198,16 +203,15 @@ However, this separation alone does not demonstrate that deep biological signals
     columns: (1fr, 1fr),
     column-gutter: 8pt,
     align: center + horizon,
-    image("../img/intra-cat-UMAP.png", width: 84%),
-    image("../img/intra-cat-tSNE.png", width: 84%)
+    image("../img/intra-cat-UMAP.png", width: 84%), image("../img/intra-cat-tSNE.png", width: 84%),
   ),
   caption: [
     UMAP and t-SNE projections of RNA-FM pooled embeddings colored by RNA category and sequence length in nucleotides.
-  ]
+  ],
 )<fig:intra-cat-graph>
 
 
-Applying the same analysis to `biRNA-BERT` yields qualitatively similar results. The two categories are clearly separated both in the 2D projections and in cosine distances, reproducing the same sequence length dependency (with slight variations in cluster compactness due to the different tokenization).
+Applying the same analysis to `biRNA-BERT` yields qualitatively similar results. The two categories are clearly separated both in the 2D projections and in cosine distances, reproducing the same sequence length dependency (with slight variations in cluster compactness due to the different model).
 
 == Used architectures <sec:architectures>
 
@@ -289,6 +293,13 @@ Each model is evaluated on the test set with the same set of metrics, to allow a
 
 Each of these metrics is computed for each seed and then averaged to obtain a final score. The random baseline for AUROC is $0.5$, while for AUPRC it is the positive rate of the dataset (e.g., $0.5$ for $1:1$, $0.100$ for $1:10$).
 
+*Threshold metrics*: the threshold is chosen on the validation set by maximising Youden's index @schisterman2008youden:
+$
+  t^* = arg max_t ["TPR"(t) - "FPR"(t)]
+$
+this threshold is applied to the test set to compute accuracy, balanced accuracy, precision, recall, F1 and MCC. We focus on the MCC, which is $0$ for any trivial predictor, even on imbalanced data.
+
+/*
 *Threshold metrics*: In addition to ranking metrics, we also evaluate the models using threshold-based metrics. These metrics require selecting a specific decision threshold to classify interactions as positive or negative. The threshold is chosen based on the validation set by maximizing Youden's index @schisterman2008youden and then applied to the test set:
 $
   t^* = op("arg max", limits: #true)_t ["TPR"(t) - "FPR"(t)]
@@ -300,8 +311,9 @@ metrics include:
 - *Recall*: measures the proportion of true positive predictions among all actual positives (total).
 - *F1 Score*: the harmonic mean of Precision and Recall, providing a single metric that balances both concerns.
 - *Matthews Correlation Coefficient (MCC)*: a balanced measure that takes into account true and false positives and negatives, suitable for imbalanced datasets.
+*/
 
-We also report per-view AUROC, interaction level metrics (averaging transcript pair scores so each interaction counts once), and AUROC grouped by how many RNAs in the pair were seen in training (0, 1, or 2). Models are compared against the random baseline, the degree predictor.
+We also report per-view AUROC, interaction level metrics (averaging transcript pair scores so each interaction counts once), and AUROC grouped by how many RNAs in the pair were seen in training (0, 1, or 2). Models are compared against the random baseline, the degree predictor and a logistic regresssion.
 
 To check whether the difference between two models is real or due to the particular test pairs, we use a paired *bootstrap test*. We resample the test pairs with replacement $2000$ times, compute the AUROC of both models on the same resampled pairs, and take the central $95%$ of the differences as a confidence interval. If the interval have divergent signs, the difference is not significant. We use it to compare each architecture with the MLP, and `RNA-FM` with `biRNA-BERT`.
 
