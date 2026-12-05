@@ -4,6 +4,22 @@ This section presents the results of our experiments. We first show that the bas
 
 All the collected results are reproducible (fixed seed), and for each tested hyperparameter configuration the corrisponding metrics have been saved on a `CSV` file (available on the repository). Also for the best hyperparameter configuration of each architecture, we saved the predictions score on the test set, so that they can be used to compute any metric of interest.
 
+== Classifier latent space <sec:res-latent>
+
+To conclude the analysis of the latent space learned by our models (@sec:embeddings-visualization), we investigate the representations learned by the supervised classifiers. We extract the final hidden layer of the MLP and Siamese MLP, and compute pairwise cosine distances between all test pairs. The resulting distributions are compared to those obtained from the raw `RNA-FM` embeddings (@fig:hist-cosine). Contrary to the raw embeddings, interacting (positive) and non-interacting (negative) pairs do not form clearly separated clusters. This overlap is also evident in the 2D projections of the latent space. The similar behavior of _Base-MLP_ and _Siamese-MLP_ confirms that the main bottleneck does not lie in the architecture of the final classifier, but rather in the inherent difficulty of distinguishing specific interactions from frozen embeddings once trivial shortcuts have been eliminated through degree matching. This specific hypothesis will be analyzed later in this chapter.
+
+#figure(
+  grid(
+    columns: (1.3fr, 1.3fr),
+    column-gutter: 0pt,
+    align: center + horizon,
+    image("../img/hist-MLP-Base.png", width: 85%),
+    image("../img/hist-MLP-Siamese.png", width: 85%),
+  ),
+  caption: [Histograms of embeddings of second to last layer in _Base-MLP_ and _Siamese-MLP_.]
+) <fig:confronto2>
+
+
 == Baseline and hyperparameter tuning <sec:res-tuning>
 
 The baseline MLP ($1024 times 4$) reaches a validation AUROC of $0.592$ and a test AUROC of $0.538 plus.minus 0.005$ over three seeds, with a test AUPRC of $0.552$. This is close to a random classifier, a logistic regression on k-mer frequencies reaches a test AUROC of $0.500$.
@@ -14,7 +30,7 @@ We also try to apply a random search, but it does not improve over the greedy on
 
 
 #figure(
-  image("../img/tested-hyperparam.png", width: 60%),
+  image("../img/tested-hyperparam.png", width: 55%),
   caption: [Validation vs test AUROC (mean of three seeds) for every configuration of the greedy search and of the four architecture grids.],
 ) <fig:val-test>
 
@@ -65,9 +81,9 @@ The table also shows the mean AUROC over all the $32$ configurations tested, thi
 A paired bootstrap test is performed to check if the difference of the test AUROC between each architecture and the tuned MLP is significant. Only $2$ of $9$ comparisons are significant at $95%$: Residual MLP seed $42$ ($"diff": +0.056$, CI $[0.008, 0.106]$) and pair attention seed $67$ ($"diff": +0.071$, CI $[0.025, 0.121]$). No model emerges as clearly higher than the baseline.
 
 #figure(
-  image("../img/roc-pr-1:1.png", width: 90%),
+  image("../img/roc-pr-1:1.png", width: 80%),
   caption: [
-    Comparison of the ROC and PR curves for the four architectures on the $1:1$ dataset. The curves are computed using the test set on the original views. Each curve is the mean of three seeds, and the shaded area is the standard deviation.
+    ROC v.s PR curves on the $1:1$ test set. Each curve is the mean of three seeds.
   ],
 )<fig:roc-pr-1:1>
 
@@ -76,11 +92,12 @@ A paired bootstrap test is performed to check if the difference of the test AURO
 
 
 
+
 We also check whether the models overfit. @fig:training-curves-1:1 shows an example of training and validation loss curves for the MLP (default) and the Pair attention, the architectures with the highest and the lowest number of parameters, respectively. Both models overfit regardless of their size (more parameters than training pairs). However, overfitting is a symptom and not the cause, since a logistic regression reaches a similar test AUROC ($0.524$).\
 We can also observe that the Pair attention model reaches a much higher validation loss ($2.3$), but its validation AUROC keeps improving until epoch $34$. The loss grows because the model becomes *overconfident*: since the chosen configuration has no weight decay, model's logits grow large in magnitude and the predictions are close to $0$ or $1$, which leads to a high loss. However, since the AUROC does not rely on the exact value of the predictions it keeps improvin. This is also why early stopping monitors the validation AUROC instead of the loss.
 
 #figure(
-  image("../img/training-1:1.png", width: 90%),
+  image("../img/training-1:1.png", width: 80%),
   caption: [
     Training and validation loss curves for default MLP and Pair attention on $1:1$ dataset. The curves are computed using the best hyperparameter configuration for each architecture for a specific seed.
   ],
@@ -163,28 +180,31 @@ The threshold metrics give the same picture as with `RNA-FM`. MCC is close to ze
 
 // TODO: leggibile?
 #figure(
-  table(
-    columns: 9,
-    align: (left, center, center, center, center, center, center, center, center),
-    stroke: none,
-    table.hline(),
-    table.header(
-      table.cell(rowspan: 2)[*Model*],
-      table.cell(colspan: 4)[*Chosen config*],
-      table.cell(colspan: 4)[*All configs (mean)*],
-      table.hline(start: 1, end: 5, stroke: 0.5pt),
-      table.hline(start: 5, end: 9, stroke: 0.5pt),
-      [AUROC \ RNA-FM], [AUROC \ biRNA], [AUPRC \ RNA-FM], [AUPRC \ biRNA],
-      [AUROC \ RNA-FM], [AUROC \ biRNA], [AUPRC \ RNA-FM], [AUPRC \ biRNA],
-    ),
-    table.vline(x: 5, stroke: 0.5pt),
-    table.hline(stroke: 0.5pt),
-    [MLP], [0.514], [0.528], [0.521], [0.526], [0.528], [0.518], [0.541], [0.517],
-    [Siamese MLP], [0.508], [0.527], [0.534], [0.524], [0.539], [0.533], [0.551], [0.529],
-    table.hline(),
-  ),
-  caption: [Test results after re-tuning on biRNA-BERT.\
-    _Chosen_ is the configuration with the highest mean val AUROC.\ _All configs_ is the mean over the whole grid.],
+  {
+    set text(size: 8pt)
+    table(
+      columns: 9,
+      align: (left, center, center, center, center, center, center, center, center),
+      stroke: none,
+      inset: (x: 3.5pt, y: 3pt),
+      table.hline(stroke: 0.8pt),
+      table.header(
+        table.cell(rowspan: 2)[*Model*],
+        table.cell(colspan: 4)[*Chosen config*],
+        table.cell(colspan: 4)[*All configs (mean)*],
+        table.hline(start: 1, end: 5, stroke: 0.4pt),
+        table.hline(start: 5, end: 9, stroke: 0.4pt),
+        [AUROC \ RNA-FM], [AUROC \ biRNA], [AUPRC \ RNA-FM], [AUPRC \ biRNA],
+        [AUROC \ RNA-FM], [AUROC \ biRNA], [AUPRC \ RNA-FM], [AUPRC \ biRNA],
+      ),
+      table.vline(x: 5, stroke: 0.4pt),
+      table.hline(stroke: 0.4pt),
+      [MLP], [0.514], [0.528], [0.521], [0.526], [0.528], [0.518], [0.541], [0.517],
+      [Siamese MLP], [0.508], [0.527], [0.534], [0.524], [0.539], [0.533], [0.551], [0.529],
+      table.hline(stroke: 0.8pt),
+    )
+  },
+  caption: [Test results after re-tuning on biRNA-BERT (_Chosen_: highest mean val AUROC; _All configs_: grid mean).],
 ) <tab:birna-retune>
 
 
@@ -273,7 +293,7 @@ Since no model emerge as clearly the best on $1:1$, we choose the MLP and the Pa
 @fig:roc-1to10 shows how the models rank positive pairs. Precision is high only at very low recall, where hub pairs dominate the top of the ranking, and drops toward the random baseline ($0.10$) past a recall of $0.6$. This explains why AUROC is misleading here: most extra negatives are low degree pairs that models can easily push to the bottom based on RNA identity alone. In contrast, AUPRC focuses on the top of the ranking, where positive and negative hub pairs compete.
 
 #figure(
-  image("../img/roc-pr-1:10.png", width: 90%),
+  image("../img/roc-pr-1:10.png", width: 80%),
   caption: [ROC (left) and precision-recall (right) curves on the $1:10$ test set, mean $plus.minus$ standard deviation over seeds.],
 ) <fig:roc-1to10>
 

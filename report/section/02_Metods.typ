@@ -40,7 +40,7 @@ The number of final unique sequences is $781$: $482$ lncRNAs (mean length $652 "
 
 #align(center)[
   #figure(
-    image("../img/data-distribution.png", width: 60%),
+    image("../img/data-distribution.png", width: 55%),
     caption: [
       Distribution of sequence lengths in the dataset
     ],
@@ -67,24 +67,11 @@ The dataset is split into _training_, _validation_ and _test_ sets with a $70\-1
 ) <tab:splits>
 
 === Graph analysis
-
-By using the `networkx`#footnote[https://networkx.org/en/] library, we analyzed the positive pairs as a graph with one node per RNA and one edge per positive pair. The obtained graph is *bipartite* (edges are only between different types of node), with $781$ nodes and $1516$ edges. The analysis have identified $19$ connected components, with the largest containing $79\%$ of the nodes, so the graph is not fully connected. @fig:node-degree shows the degree distribution of the graph. The mean degree is $3.88$, and the degree distribution has a long tail: there are a few nodes with very high degree (hubs), while most nodes have low degree. @tab:top-hubs summarizes the top $10$ hubs by _degree_, _gene-level degree_, _private partners_, _PageRank (PR)_, and _betweenness (BT)_. The *hubs* ($1.3%$ of the nodes) are very important for the prediction task, since they are more likely to be involved in interactions (touches $30%$ of edges), e.g _Dancr_ is involved in $69$ interactions.
-
-#figure(
-  pad(x: -0.8cm, image("../img/lncRNA-snoRNA_cytoscape_network.pdf", width: 98%)),
-  caption: [
-    Visiualization of the graph with Cytoscape (Organic Layout). Size of the nodes is proportional to their degree, and the color indicates the RNA type (red: lncRNA, blue: snoRNA)
-  ],
-)<fig:graph-plot>
-
-To better understand the influence of hubs, we first applied two measures of centrality (other than degree): _PageRank_ and _betweenness_. The hubs found by these measures largely coincide with the degree hubs ($80\-90%$ of the top $10$). This shows that the hubs are not only highly connected, but they also act as bridges between different parts of the graph. Furthermore, to check whether the hubs reflect biology or artifacts of dataset construction, we performed two checks: *gene collapse* and *exclusive partners*:
-1. *Gene collapse*: In RNAInter, one gene-level interaction is expanded into multiple transcript level pairs. Collapsing transcripts that share the same gene (`symbol`) into a single node, reduces the graph from $781$ to $509$ nodes ($-34.8\%$) and from $1516$ to $939$ edges ($-38.1\%$). Interestingly, the top `lncRNA` hubs keep almost the same degree, while `snoRNA` hubs lose a large fraction of their connections (_Snora44_ drops from $43$ to $24$). This shows that many partners of `snoRNA` hubs are multiple isoforms of the same `lncRNA` genes.
-
-2. *Exclusive partners*: For each hub, we measured the percentage of its neighbors that have degree $1$ (leaf nodes connected only to that hub). While `lncRNA` hubs have few exclusive partners ($1.5\%-17.9\%$), `snoRNA` hubs show $39.3\%\-62.2\%$ exclusive partners. This creates clear star-like clusters in the `Cytoscape`#footnote[https://cytoscape.org/] plot (@fig:graph-plot), a pattern typical of single RNA targeted experiments (further amplified by `lncRNA` isoforms).
+#h(0.1cm)
 
 #block(breakable: false)[
   #show figure.caption: it => {
-    set text(size: 10.5pt)
+    set text(size: 10pt)
     it
   }
 
@@ -96,7 +83,7 @@ To better understand the influence of hubs, we first applied two measures of cen
     [
       #figure(
         {
-          set text(size: 7.5pt)
+          set text(size: 8.5pt)
           table(
             columns: 8,
             align: (left, left, left, right, right, right, right, right),
@@ -130,6 +117,22 @@ To better understand the influence of hubs, we first applied two measures of cen
   )
 ]
 
+By using the `networkx`#footnote[https://networkx.org/en/] library, we analyzed the positive pairs as a graph with one node per RNA and one edge per positive pair. The obtained graph is *bipartite* (edges are only between different types of node), with $781$ nodes and $1516$ edges. The analysis have identified $19$ connected components, with the largest containing $79\%$ of the nodes, so the graph is not fully connected. @fig:node-degree shows the degree distribution of the graph. The mean degree is $3.88$, and the degree distribution has a long tail: there are a few nodes with very high degree (hubs), while most nodes have low degree. @tab:top-hubs summarizes the top $10$ hubs by _degree_, _gene-level degree_, _private partners_, _PageRank (PR)_, and _betweenness (BT)_. The *hubs* ($1.3%$ of the nodes) are very important for the prediction task, since they are more likely to be involved in interactions (touches $30%$ of edges), e.g _Dancr_ is involved in $69$ interactions.
+
+#figure(
+  pad(x: -0.8cm, image("../img/lncRNA-snoRNA_cytoscape_network.pdf", width: 85%)),
+  caption: [
+    Visiualization of the graph with Cytoscape (Organic Layout). Size of the nodes is proportional to their degree, and the color indicates the RNA type (red: lncRNA, blue: snoRNA)
+  ],
+)<fig:graph-plot>
+
+To better understand the influence of hubs, we first applied two measures of centrality (other than degree): _PageRank_ and _betweenness_. The hubs found by these measures largely coincide with the degree hubs ($80\-90%$ of the top $10$). This shows that the hubs are not only highly connected, but they also act as bridges between different parts of the graph. Furthermore, to check whether the hubs reflect biology or artifacts of dataset construction, we performed two checks: *gene collapse* and *exclusive partners*:
+1. *Gene collapse*: In RNAInter, one gene-level interaction is expanded into multiple transcript level pairs. Collapsing transcripts that share the same gene (`symbol`) into a single node, reduces the graph from $781$ to $509$ nodes ($-34.8\%$) and from $1516$ to $939$ edges ($-38.1\%$). Interestingly, the top `lncRNA` hubs keep almost the same degree, while `snoRNA` hubs lose a large fraction of their connections (_Snora44_ drops from $43$ to $24$). This shows that many partners of `snoRNA` hubs are multiple isoforms of the same `lncRNA` genes.
+
+2. *Exclusive partners*: For each hub, we measured the percentage of its neighbors that have degree $1$ (leaf nodes connected only to that hub). While `lncRNA` hubs have few exclusive partners ($1.5\%-17.9\%$), `snoRNA` hubs show $39.3\%\-62.2\%$ exclusive partners. This creates clear star-like clusters in the `Cytoscape`#footnote[https://cytoscape.org/] plot (@fig:graph-plot), a pattern typical of single RNA targeted experiments (further amplified by `lncRNA` isoforms).
+
+
+
 === Negative sampling <sec:negative-sampling>
 
 The `RNAInter v4` dataset contains only positive pairs, so we need to create negative pairs to train a model. We create two datasets: a balanced one with one negative per positive ($1:1$), and an imbalanced one with ten negatives per positive ($1:10$). For each positive pair $(r_i, r_j)$ the *negative pairs are created* by keeping $r_i$ and replacing $r_j$ with a RNA molecule $r^'$ such that: $(r_i, r^')$ is not a known interaction, $r'$ is of the same category and species of $r_j$, $r'$ is not an isoform of the gene of $r_i$; no pair appears twice. The negative pairs are drawn from the same split among the RNAs of the positive pairs, so that RNAs with many partners are drawn more often.
@@ -160,63 +163,51 @@ Mean pooling summarises the overall composition of the sequence, while max pooli
 
 By computing the cosine similarity between two random sequences, we find out that the pooled embeddings are strongly *anisotropic*. The mean cosine similarity is $0.962, sigma=±0.026$ for `RNA-FM` and $0.987, sigma =±0.006$ for `biRNA-BERT`. This means that all vectors point in almost the same direction, and the differences between RNAs lie in small deviations from a common component. As in the course pipeline, the features are standardised (per dimension) with a scaler fitted on the training rows only, including the four views, and then applied to validation and test. Standardisation removes the common component and puts all dimensions on the same scale.
 
-=== Embeddings visualization
-Projecting frozen embeddings into a 2D space using *PCA* (linear), *UMAP* and *t-SNE* (non-linear) serves as a diagnostic check before training: it makes it possible to assess whether the categories (*_lncRNA_* and *_snoRNA_*) naturally separate and whether any substructures or *artifacts* emerge. Furthermore, the parallel use of *RNA-FM* (single-nucletide tokenization @chen2022interpretable) and *biRNA-BERT* (single-nucleotide tokenization + BPE to capture local motifs @tahmid2025birnabert), makes it possible to evaluate the impact of different architectures, distinguishing the intrinsic properties of the data from those specific to each model.
-In @fig:confronto we can see the *PCA*, *UMAP* and *t-SNE* plots of the raw embeddings generated by *_RNA-FM_*:
+=== Embeddings visualization <sec:embeddings-visualization>
+
+Projecting frozen embeddings into a 2D space using `PCA` (linear), `UMAP` and `t-SNE` (non-linear) serves as a diagnostic check before training: it makes it possible to assess whether the categories (lncRNA and snoRNA) naturally separate and whether any substructures or *artifacts* emerge. @fig:confronto, shows this comparison for `RNA-FM` embeddings. Furthermore, the parallel use of two different embedding models, makes it possible to evaluate the impact of different architectures, distinguishing the intrinsic properties of the data from those specific to each model.
 
 #figure(
   grid(
-    columns: (1fr, 1fr, 1fr),
-    column-gutter: 8pt,
+    columns: (1.1fr, 1.1fr, 1.1fr),
+    column-gutter: 1pt,
     align: center + horizon,
     image("../img/PCA-RNA-FM.png", width: 100%),
     image("../img/UMAP-RNA-FM.png", width: 100%),
     image("../img/tSNE-RNA-FM.png", width: 100%),
   ),
-  caption: [Comparison between 2D plots.]
+  caption: [Comparison between 2D plots of PCA, UMAP and t-SNE of RNA-FM pooled embeddings colored by RNA category.],
 ) <fig:confronto>
 
-All three projections show a clear separation between the two categories, with minimal overlap and internal subclusters that are consistent across *UMAP* and *t-SNE*. This result is in line with the findings of Tahmid et al. @tahmid2025birnabert, although the separation is even more pronounced in the present case due to the presence of only two classes and sequences of $<= 1.022$ _nt_ (number of nucleotides per sequence).
-
-The first check performed to rule out an artifact introduced by 2D dimensionality reduction was to examine the histogram of cosine distances in the latent space, which confirms the presence of a structural separation.
+All three projections show a clear separation between the two categories, with minimal overlap and internal subclusters that are consistent across `UMAP` and `t-SNE`. This result is in line with the findings of Tahmid et al. @tahmid2025birnabert, although the separation is even more pronounced in the present case due to the presence of only two classes and sequences of $<= 1022$ _nt_. Furthermore, two detect if the 2D projections have introduced artifacts, we compare the cosine distances between pairs of embeddings in the original latent space, wich confirms the presence of a structural separation between the two categories. @fig:hist-cosine confirms the anisotropy of the embeddings.
 
 #align(center)[
   #figure(
-    image("../img/hist-RNA-FM.png", width: 50%),
+    image("../img/hist-RNA-FM.png", width: 45%),
     caption: [
       Presence of a structural separation: pairs belonging to the same category have an average distance that is almost half that of pairs belonging to opposite categories
     ],
-  )
+  )<fig:hist-cosine>
 ]
 
-Thanks to this plot, we can say that we have confirmed the high anisotropy of the frozen embeddings.
+However, this separation alone does not demonstrate that deep biological signals (such as conserved motifs, secondary structures, or functions) have been captured, as it could be driven by superficial properties such as sequence length. Indeed, coloring the `UMAP` and the `t-SNE` projections according to the number of nucleotides reveals a gradient consistent with the cluster separation, indicating that the macro-level separation is strongly influenced by sequence length and its related effect on pooling, as we can see in @fig:intra-cat-graph.
 
-However, this separation alone does not demonstrate that deep biological signals (such as conserved motifs, secondary structures, or functions) have been captured, as it could be driven by superficial properties such as sequence length.
-Indeed, coloring the *UMAP* and the *t-SNE* projections according to the number of nucleotides reveals a gradient consistent with the cluster separation, indicating that the macro-level separation is strongly influenced by sequence length and its related effect on pooling, as we can see in @fig:intra-cat-graph.
-
-#align(center)[
-  #figure(
-    image("../img/intra-cat-RNA-FM.png", width: 60%),
-    caption: [
-      UMAP and t-SNE projections of RNA-FM pooled embeddings colored by RNA category and sequence length in nucleotides.
-    ],
-  )<fig:intra-cat-graph>
-]
-
-Applying the same analysis to biRNA-BERT yields qualitatively similar results: the two categories are clearly separated both in the 2D projections and in cosine distances, reproducing the same sequence-length dependency (with slight variations in cluster compactness due to the different tokenization).
-
-Moving on to the latent space learned by the two supervised classifiers under investigation (_Base-MLP_ and _Siamese-MLP_), extracted from the final hidden layer for the test pairs, a scenario opposite to that observed with the raw embeddings emerges: interacting (positive) and non-interacting (negative) pairs do not form clearly separated clusters. To rule out the possibility that this overlap, which is also evident in the 2D projections, is an artifact of dimensionality reduction, @fig:confronto2 shows the histograms of cosine distances computed directly in the latent space learned by both models. The intra-class and inter-class distributions almost completely overlap, with nearly identical means. The similar behavior of _Base-MLP_ and _Siamese-MLP_ confirms that the main bottleneck does not lie in the architecture of the final classifier, but rather in the inherent difficulty of distinguishing specific interactions from frozen embeddings once trivial shortcuts have been eliminated through degree matching.
 
 #figure(
   grid(
     columns: (1fr, 1fr),
     column-gutter: 8pt,
     align: center + horizon,
-    image("../img/hist-MLP-Base.png", width: 100%),
-    image("../img/hist-MLP-Siamese.png", width: 100%),
+    image("../img/intra-cat-UMAP.png", width: 84%),
+    image("../img/intra-cat-tSNE.png", width: 84%)
   ),
-  caption: [Histograms of embeddings of second to last layer in _Base-MLP_ and _Siamese-MLP_.]
-) <fig:confronto2>
+  caption: [
+    UMAP and t-SNE projections of RNA-FM pooled embeddings colored by RNA category and sequence length in nucleotides.
+  ]
+)<fig:intra-cat-graph>
+
+
+Applying the same analysis to `biRNA-BERT` yields qualitatively similar results. The two categories are clearly separated both in the 2D projections and in cosine distances, reproducing the same sequence length dependency (with slight variations in cluster compactness due to the different tokenization).
 
 == Used architectures <sec:architectures>
 
