@@ -273,7 +273,7 @@ Since no model emerge as clearly the best on $1:1$, we choose the MLP and the Pa
 @fig:roc-1to10 shows how the models rank positive pairs. Precision is high only at very low recall, where hub pairs dominate the top of the ranking, and drops toward the random baseline ($0.10$) past a recall of $0.6$. This explains why AUROC is misleading here: most extra negatives are low degree pairs that models can easily push to the bottom based on RNA identity alone. In contrast, AUPRC focuses on the top of the ranking, where positive and negative hub pairs compete.
 
 #figure(
-  image("/report/img/roc-pr-1:10.png", width: 90%),
+  image("../img/roc-pr-1:10.png", width: 90%),
   caption: [ROC (left) and precision-recall (right) curves on the $1:10$ test set, mean $plus.minus$ standard deviation over seeds.],
 ) <fig:roc-1to10>
 
