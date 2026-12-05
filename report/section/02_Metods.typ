@@ -182,7 +182,7 @@ The first check performed to rule out an artifact introduced by 2D dimensionalit
 
 #align(center)[
   #figure(
-    image("../img/hist-RNA-FM.png", width: 60%),
+    image("../img/hist-RNA-FM.png", width: 50%),
     caption: [
       Presence of a structural separation: pairs belonging to the same category have an average distance that is almost half that of pairs belonging to opposite categories
     ],
