@@ -191,6 +191,18 @@ The first check performed to rule out an artifact introduced by 2D dimensionalit
 
 Thanks to this plot, we can say that we have confirmed the high anisotropy of the frozen embeddings.
 
+However, this separation alone does not demonstrate that deep biological signals (such as conserved motifs, secondary structures, or functions) have been captured, as it could be driven by superficial properties such as sequence length.
+Indeed, coloring the *UMAP* and the *t-SNE* projections according to the number of nucleotides reveals a gradient consistent with the cluster separation, indicating that the macro-level separation is strongly influenced by sequence length and its related effect on pooling, as we can see in @fig:intra-cat-graph.
+
+#align(center)[
+  #figure(
+    image("../img/intra-cat-RNA-FM.png", width: 60%),
+    caption: [
+      UMAP and t-SNE projections of RNA-FM pooled embeddings colored by RNA category and sequence length in nucleotides.
+    ],
+  )<fig:intra-cat-graph>
+]
+
 
 
 == Used architectures <sec:architectures>
