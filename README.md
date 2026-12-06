@@ -3,7 +3,7 @@
 Project for the Bioinformatics course, A.S 2026–2027
 (Università degli Studi di Milano), **Group C**: [Luca Corradini](https://github.com/LucaCorra02), [Andrea Galliano](https://github.com/Gallja).
 
-Given a lncRNA and a snoRNA, we predict whether they interact, using frozen embeddings from two RNA language models (`RNA-FM`, `biRNA-BERT`) and small neural classifiers. Please refer to the ![report](report/Corradini-Galliano-report.pdf.pdf) for further details.
+Given a lncRNA and a snoRNA, we predict whether they interact, using frozen embeddings from two RNA language models (`RNA-FM`, `biRNA-BERT`) and small neural classifiers. Please refer to the ![report](report/Corradini-Galliano-report.pdf) for further details.
 
 ![Model architecture](report/img/architecture.png)
 
