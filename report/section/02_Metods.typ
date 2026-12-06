@@ -55,7 +55,7 @@ The number of final unique sequences is $781$: $482$ lncRNAs (mean length $652 "
 
 === Data splitting
 
-The provided dataset is already split into _training_, _validation_ and _test_ sets with a $70\-10\-20$ ratio. @tab:splits reports the number of pairs in each split for both the balanced and imbalanced datasets. The split is performed based on RNAInter interactions (like splitting on the edges). This ensures that each individual interaction appears only once across the sets. However, a single molecule may be involved in multiple interactions, especially if it acts as a hub. Since the split is not based on molecules (nodes), it is possible for the entities involved in a given interaction to have already been encountered by the model. In fact, among the $548$ pairs in the test set, both RNAs were seen during training for $61%$ of them, one RNA was seen for $34%$, and neither RNA was seen for $4%$ ($22$ pairs). The test set measures the prediction of new interactions mostly between known RNAs.
+The provided dataset is already split into _training_, _validation_ and _test_ sets with a $70\-10\-20$ ratio. @tab:splits reports the number of pairs in each split for both the balanced and imbalanced datasets. The split is performed based on RNAInter interactions (like splitting on the edges). This ensures that each individual interaction appears only once across the sets. However, a single molecule may be involved in multiple interactions, especially if it acts as a hub. As a result, the model may see one or both RNAs of a test pair during training. In fact, among the $548$ pairs in the test set, both RNAs were seen during training for $61%$ of them, one RNA was seen for $34%$, and neither RNA was seen for $4%$ ($22$ pairs). The test set measures the prediction of new interactions mostly between known RNAs.
 
 #figure(
   table(
@@ -131,7 +131,7 @@ To better understand the influence of hubs, we first applied two measures of cen
 
 
 #figure(
-  pad(x: -0.8cm, image("../img/lncRNA-snoRNA_cytoscape_network.pdf", width: 80%)),
+  pad(x: -0.8cm, image("../img/lncRNA-snoRNA_cytoscape_network.pdf", width: 85%)),
   caption: [
     Visualization of the graph with Cytoscape (Organic Layout). The size of each node is proportional to its degree, and its color indicates its RNA type (red: lncRNA, blue: snoRNA).
   ],
@@ -152,15 +152,15 @@ Each training pair $(r_i,r_j)$ is presented in four *views*:
 $
   (r_i, r_j), (r_j, r_i), (r_i^(-1), r_j^(-1)), (r_j^(-1), r_i^(-1))
 $
-where $r^(-1)$ is the sequence read from $3'$ to $5'$ (sequence read in reverse). This augmentation aims to increase the size of the training set and to encourage the model to be invariant to the order and direction of the sequences. Reversing both sequences preserves the base complementarity between them, but the reversed sequence is not a natural RNA, so RNA-FM gives it a different embedding. The training set grows from $2180$ to $8720$ rows.
+where $r^(-1)$ is the sequence read from $3'$ to $5'$ (sequence read in reverse). This augmentation aims to increase the size of the training set and to encourage the model to be invariant to the order and direction of the sequences. Reversing both sequences preserves the base complementarity between them, but the reversed sequence is not a natural RNA, so `RNA-FM` gives it a different embedding. The training set grows from $2180$ to $8720$ rows.
 
 Note that validation, early stopping and model selection use the original view only. On the test set, we report the original view and the mean score over the four views (regardless of the number of views used in training).
 
 == Embeddings extraction <sec:embeddings>
 
-Each RNA sequence is represented as a fixed-length vector using frozen embeddings from two pre-trained models. The first model used is `RNA-FM` @chen2022interpretable, a transformer-based encoder comprising $12$ bidirectional attention layers. It was trained on over $23$ million ncRNA sequences via self-supervised masked-token prediction, yielding embeddings of dimension $H = 640$. Each nucleotide is tokenized individually, producing a hidden representation matrix $X in R^(L * H)$ for sequence length $L$. The second model is `biRNA-BERT` @tahmid2025birnabert, a `BERT` encoder with H = 768, trained with both nucleotide and BPE tokens; we use one token per nucleotide. In the project it was used as a second backbone to test whether the results depend on the language model. If the limit were `RNA-FM`, a different model should improve the classifiers.
+Each RNA sequence is represented as a fixed-length vector using frozen embeddings from two pre-trained models. The first model used is `RNA-FM` @chen2022interpretable, a transformer-based encoder comprising $12$ bidirectional attention layers. It was trained on over $23$ million ncRNA sequences via self-supervised masked-token prediction, yielding embeddings of dimension $H = 640$. Each nucleotide is tokenized individually, producing a hidden representation matrix $X in R^(L times H)$ for sequence length $L$. The second model is `biRNA-BERT` @tahmid2025birnabert, a `BERT` encoder with H = 768, trained with both nucleotide and BPE tokens; we use one token per nucleotide. In the project it was used as a second backbone to test whether the results depend on the language model. If the limit were `RNA-FM`, a different model should improve the classifiers.
 
-In both cases, the embeddings are extracted from the last layer of the models, and the resulting vectors are pooled using mean and max pooling strategies. The resulting vectors are concatenated to form a single vector ($4*H$ dim) for each RNA pair:
+In both cases, the embeddings are extracted from the last layer of the models, and the resulting vectors are pooled using mean and max pooling strategies. The resulting vectors are concatenated to form a single vector ($4 dot H$ dim) for each RNA pair:
 $
   v(a,b) = ["mean"(a), "max"(a), "mean"(b), "max"(b)]
 $
