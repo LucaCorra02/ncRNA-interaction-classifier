@@ -2,7 +2,7 @@
 
 This section presents the results of our experiments. We first show that the MLP, with its grid-search configuration, is not able to learn from the frozen embeddings and that hyperparameter tuning does not improve its performance. Then we show that more complex architectures do not improve over the baseline and that the choice of embedding model does not change the result.
 
-All the collected results are reproducible with a fixed seed, and the corresponding metrics for each tested hyperparameter configuration have been saved in a `CSV` file (available in the repository). We also saved the test-set prediction scores for the best hyperparameter configuration of each architecture so that they can be used to compute any metric of interest.
+All the collected results are reproducible with a fixed seed, and the corresponding metrics for each tested hyperparameter configuration have been saved in a `CSV` file (available in the repository #footnote[https://github.com/LucaCorra02/Bioinformatics-Project]). We also saved the test-set prediction scores for the best hyperparameter configuration of each architecture so that they can be used to compute any metric of interest.
 
 
 == Baseline and hyperparameter tuning <sec:res-tuning>
